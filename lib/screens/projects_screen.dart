@@ -495,7 +495,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         children: [
           Expanded(child: _buildStatItem('WORKSPACES', '${_projects.length}', const Color(0xFF818CF8))),
           Container(height: 24, width: 1, color: const Color(0xFF27272A)),
-          Expanded(child: _buildStatItem('EST. BURN', '~\$195/mo', Colors.white)),
+          Expanded(child: _buildStatItem('EST. BURN', '~\$208/mo', Colors.white)),
           Container(height: 24, width: 1, color: const Color(0xFF27272A)),
           Expanded(child: _buildStatItem('CATALOGUE', 'Verified', const Color(0xFF10B981))),
         ],

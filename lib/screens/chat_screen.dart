@@ -280,7 +280,7 @@ class _ChatScreenState extends State<ChatScreen>
               tradeoff:
                   'Event quota limits on high-frequency loops.',
               budgetAssessment:
-                  'Fits within your hard cap (Developer free tier, Team \$26/mo).',
+                  'Fits within your hard cap (Developer free tier, Team \$29/mo).',
             ),
             ToolRecommendation(
               name: 'Trigger.dev',
@@ -326,7 +326,7 @@ class _ChatScreenState extends State<ChatScreen>
               tradeoff:
                   'Sampling configuration needed for high traffic.',
               budgetAssessment:
-                  'Fits within your hard cap (Developer free tier, Team \$26/mo).',
+                  'Fits within your hard cap (Developer free tier, Team \$29/mo).',
             ),
           ],
         ),
@@ -352,7 +352,7 @@ class _ChatScreenState extends State<ChatScreen>
               tradeoff:
                   'Monthly platform subscription.',
               budgetAssessment:
-                  'Fits within your hard cap (Basic plan \$29/mo).',
+                  'Fits within your hard cap (Basic plan \$39/mo).',
             ),
             ToolRecommendation(
               name: 'Stripe',
@@ -372,7 +372,7 @@ class _ChatScreenState extends State<ChatScreen>
               tradeoff:
                   'Transaction tracing quota.',
               budgetAssessment:
-                  'Fits within your hard cap (Free tier or Team \$26/mo).',
+                  'Fits within your hard cap (Free tier or Team \$29/mo).',
             ),
           ],
         ),

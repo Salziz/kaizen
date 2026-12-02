@@ -8,9 +8,9 @@ Starting a new project usually means guessing your way through a stack: which fr
 
 Describe your app — by typing or by voice — and Kaizen recommends the tools best suited to build it, at the lowest realistic cost, with a clear breakdown of why each one made the list.
 
-| Onboarding | Projects | Chat with voice input | Estimate and share |
-| --- | --- | --- | --- |
-| ![Onboarding](docs/screenshots/onboarding.png) | ![Projects](docs/screenshots/projects.png) | ![Chat](docs/screenshots/chat-voice.png) | ![Estimate](docs/screenshots/estimate-share.png) |
+| Onboarding | Projects | Chat with voice input | Estimate with sales | Share |
+| --- | --- | --- | --- | --- |
+| ![Onboarding](docs/screenshots/onboarding.png) | ![Projects](docs/screenshots/projects.png) | ![Chat](docs/screenshots/chat-voice.png) | ![Estimate](docs/screenshots/estimate-sales.png) | ![Share](docs/screenshots/estimate-share.png) |
 
 The projects shown in the screenshots are the sample workspaces the app seeds on first launch.
 
@@ -18,7 +18,10 @@ The projects shown in the screenshots are the sample workspaces the app seeds on
 
 - **Voice or text input.** Tap the mic and describe your project. The words appear in the composer so you can correct them before sending. Uses the platform's speech recogniser (Android, iOS, and Chrome on the web).
 - **Tailored shortlist.** Three to six tools with why each fits, its tradeoff and how it sits against your budget.
-- **Upfront cost estimate.** Mark the tools you want and move along a fixed usage ladder (1k, 10k, 100k requests a month). Unknown or partial prices read "Unknown" and never become a made-up total.
+- **Upfront cost estimate.** Mark the tools you want and move along a fixed usage ladder (1k, 10k, 100k requests a month). Each tool's price comes from its real plans, so moving up the ladder switches, for example, Supabase from Free to Pro ($25). Unknown prices read "Unknown" and never become a made-up total.
+- **Per-sale fees worked out.** For payment tools like Stripe (2.9% + $0.30 per sale), enter your expected sales a month and average sale, and Kaizen calculates the fee exactly.
+- **Live AI model prices.** For AI projects Kaizen suggests OpenRouter and lets you pick from its live model list (read from OpenRouter's free public API, no key needed). The cost is worked out per token, assuming about 1,000 input and 300 output tokens per request. If the list can't be loaded, the cost stays "Unknown" rather than showing old numbers.
+- **Prices you can update without a release.** The price catalogue is hosted in this repo at [`catalogue/tool_prices.json`](catalogue/tool_prices.json). The app downloads it at launch, caches it for offline use, and falls back to the copy built into the app.
 - **Shareable stack summary.** One tap sends a plain-text summary of the chosen stack, costs, usage assumption and price-check dates to any app through the share sheet.
 - **Projects.** Each project keeps its own conversation, recommended tools and status.
 - **Works without a key.** With no Groq key, Kaizen uses a built-in, rule-based extractor over the same price catalogue, so the app still runs offline or in a demo. Add a key in the app (key icon) or at build time for live AI replies.
@@ -43,6 +46,14 @@ flutter run
 ```
 
 Voice input needs microphone permission (Android `RECORD_AUDIO`, iOS microphone and speech recognition). If recognition is unavailable, Kaizen says so and you can type instead.
+
+## Updating prices
+
+All plan prices were checked against each provider's pricing page on 2026-12-02. To update them:
+
+1. Edit `lib/services/tool_price_catalogue.dart` (each tool lists its plans, what they include, and the source URL).
+2. Run `dart run tool/export_catalogue.dart` to regenerate `catalogue/tool_prices.json`.
+3. Run `flutter test` (a test checks the two match) and push to `main`. Installed apps pick up the new prices on their next launch.
 
 ## Local Groq configuration
 

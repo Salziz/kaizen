@@ -1,6 +1,6 @@
 import '../models/project_state.dart';
 import 'shortlist_generator.dart';
-import 'tool_price_catalogue.dart';
+import 'catalogue_repository.dart';
 
 /// Provides intelligent, deterministic project fact extraction and shortlist
 /// generation for offline demos or when GROQ_API_KEY is not configured.
@@ -12,7 +12,10 @@ class DemoFallbackService {
 
   static ShortlistResult generateShortlistResult(String prompt) {
     final state = extractDemoFacts(prompt);
-    return generateShortlist(state, priceEstimates: kToolPriceCatalogue);
+    return generateShortlist(
+      state,
+      priceEstimates: CatalogueRepository.instance.catalogue,
+    );
   }
 
   static ProjectState extractDemoFacts(String prompt) {

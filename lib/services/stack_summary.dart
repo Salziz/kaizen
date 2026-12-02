@@ -15,6 +15,8 @@ String buildStackSummary({
   required List<String> chosenToolNames,
   required UsageLevel usageLevel,
   required Map<String, ToolPriceEstimate> catalogue,
+  SalesVolume? sales,
+  AiModelPrice? aiModel,
 }) {
   if (chosenToolNames.isEmpty) {
     throw ArgumentError.value(
@@ -29,6 +31,8 @@ String buildStackSummary({
     chosenToolNames: chosenToolNames,
     usageLevel: usageLevel,
     catalogue: catalogue,
+    sales: sales,
+    aiModel: aiModel,
   );
   final byName = {
     for (final recommendation in shortlist.recommendations)
@@ -43,8 +47,13 @@ String buildStackSummary({
     final recommendation = byName[contribution.toolName];
     final category =
         recommendation == null ? '' : ' (${recommendation.category})';
+    final plan =
+        contribution.planName == null ? '' : ', ${contribution.planName} plan';
     buffer.writeln('- ${contribution.toolName}$category: '
-        '${_formatCost(contribution)}');
+        '${_formatCost(contribution)}$plan');
+    if (contribution.costBasis != null) {
+      buffer.writeln('  Worked out from: ${contribution.costBasis}');
+    }
     if (recommendation != null && recommendation.rationale.trim().isNotEmpty) {
       buffer.writeln('  Why: ${recommendation.rationale.trim()}');
     }
@@ -106,6 +115,15 @@ String _money(double amount, String currency) {
     'GBP' => '£',
     _ => '$currency ',
   };
-  final digits = amount % 1 == 0 ? 0 : 2;
-  return '$symbol${amount.toStringAsFixed(digits)}';
+  return '$symbol${formatMoneyAmount(amount)}';
+}
+
+/// Whole amounts print without cents ("440"), others with two ("2.20").
+/// Rounds to the cent first, so floating-point dust like 440.0000001 still
+/// reads as a whole amount.
+String formatMoneyAmount(double amount) {
+  final cents = (amount * 100).round();
+  return cents % 100 == 0
+      ? (cents ~/ 100).toString()
+      : (cents / 100).toStringAsFixed(2);
 }

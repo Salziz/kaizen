@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/usage_level.dart';
+import '../services/ai_model_prices.dart';
+import '../services/catalogue_repository.dart';
 import '../services/project_estimate.dart';
 import '../services/shortlist_generator.dart';
 import '../services/stack_summary.dart';
-import '../services/tool_price_catalogue.dart';
 
 /// Hands a finished stack summary to the platform share sheet. Injected so
 /// widget tests can capture the text without a real share sheet.
 typedef ShareSummary = Future<void> Function(String summary);
+
+/// Loads priced AI models. Injected so tests don't touch the network.
+typedef LoadAiModels = Future<List<AiModelPrice>> Function();
 
 /// Interactive UI delivering TFS-007 (The Number).
 ///
@@ -25,13 +30,20 @@ class ShortlistEstimateWidget extends StatefulWidget {
   const ShortlistEstimateWidget({
     super.key,
     required this.shortlist,
-    this.catalogue = kToolPriceCatalogue,
+    this.catalogue,
     this.projectTitle = 'My project',
     this.onShareSummary,
+    this.loadAiModels,
   });
 
   final ShortlistResult shortlist;
-  final Map<String, ToolPriceEstimate> catalogue;
+
+  /// Prices to use. Defaults to the app's current catalogue (hosted copy
+  /// when it has loaded, otherwise the built-in one).
+  final Map<String, ToolPriceEstimate>? catalogue;
+
+  /// Defaults to live prices from OpenRouter.
+  final LoadAiModels? loadAiModels;
 
   /// Used as the heading of the shared stack summary.
   final String projectTitle;
@@ -48,6 +60,41 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
   // AC05: Starts empty so no estimate is displayed until the user chooses tools.
   final Set<String> _markedTools = <String>{};
   UsageLevel _selectedLevel = UsageLevel.growth;
+  final TextEditingController _salesController = TextEditingController();
+  final TextEditingController _averageSaleController = TextEditingController();
+  Future<List<AiModelPrice>>? _aiModels;
+  AiModelPrice? _aiModel;
+
+  Map<String, ToolPriceEstimate> get _catalogue =>
+      widget.catalogue ?? CatalogueRepository.instance.catalogue;
+
+  @override
+  void dispose() {
+    _salesController.dispose();
+    _averageSaleController.dispose();
+    super.dispose();
+  }
+
+  /// The user's stated sales, or null until both fields hold valid numbers.
+  SalesVolume? get _sales {
+    final count = int.tryParse(_salesController.text.replaceAll(',', '').trim());
+    final average =
+        double.tryParse(_averageSaleController.text.replaceAll(',', '').trim());
+    if (count == null || average == null) return null;
+    final sales = SalesVolume(salesPerMonth: count, averageSale: average);
+    return sales.isValid ? sales : null;
+  }
+
+  bool get _needsSales => _markedTools
+      .any((name) => _catalogue[name]?.transactionFee != null);
+
+  bool get _needsAiModel =>
+      _markedTools.any((name) => _catalogue[name]?.tokenPriced == true);
+
+  Future<List<AiModelPrice>> _loadAiModels() {
+    return _aiModels ??=
+        (widget.loadAiModels ?? AiModelPriceService.instance.models)();
+  }
 
   void _toggleTool(String toolName) {
     setState(() {
@@ -74,7 +121,7 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
     }
     final symbol = _currencySymbol(contribution.currency);
     final amount = contribution.monthlyCost!;
-    final amountStr = amount.toStringAsFixed(amount % 1 == 0 ? 0 : 2);
+    final amountStr = formatMoneyAmount(amount);
     final unit = contribution.isRecurring ? '/month' : '';
     return '$symbol$amountStr$unit';
   }
@@ -296,7 +343,9 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
     final estimate = buildProjectEstimate(
       chosenToolNames: _markedTools.toList(),
       usageLevel: _selectedLevel,
-      catalogue: widget.catalogue,
+      catalogue: _catalogue,
+      sales: _sales,
+      aiModel: _aiModel,
     );
 
     final isAllRecurring = estimate.contributions.isNotEmpty &&
@@ -350,6 +399,8 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                     ),
                   ),
                   selected: isSelected,
+                  // The tick made "Growth (10k)" too wide to fit a phone.
+                  showCheckmark: false,
                   selectedColor: const Color(0xFF10B981),
                   backgroundColor: const Color(0xFF1C1D24),
                   side: BorderSide(
@@ -377,6 +428,8 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
           ),
         ),
         const Divider(height: 20, color: Color(0xFF27272A)),
+        if (_needsSales) _buildSalesInputs(),
+        if (_needsAiModel) _buildAiModelPicker(),
         // Per-tool breakdown (AC04 & AC06)
         Text(
           'Tool contributions (${estimate.contributions.length}):',
@@ -421,6 +474,30 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                     ),
                   ],
                 ),
+                if (contribution.planName != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      'Plan: ${contribution.planName}',
+                      key: Key('contribution_plan_${contribution.toolName}'),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFFD4D4D8),
+                      ),
+                    ),
+                  ),
+                if (contribution.costBasis != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      contribution.costBasis!,
+                      key: Key('contribution_basis_${contribution.toolName}'),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFFA1A1AA),
+                      ),
+                    ),
+                  ),
                 if (contribution.knownLimitation != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
@@ -467,7 +544,7 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
             ),
             if (estimate.total != null)
               Text(
-                '$totalCurrencySymbol${estimate.total!.toStringAsFixed(estimate.total! % 1 == 0 ? 0 : 2)}$totalUnit',
+                '$totalCurrencySymbol${formatMoneyAmount(estimate.total!)}$totalUnit',
                 key: const Key('project_estimate_total'),
                 style: const TextStyle(
                   fontSize: 16,
@@ -548,8 +625,221 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
       shortlist: widget.shortlist,
       chosenToolNames: chosen,
       usageLevel: _selectedLevel,
-      catalogue: widget.catalogue,
+      catalogue: _catalogue,
+      sales: _sales,
+      aiModel: _aiModel,
     );
     await share(summary);
   }
+
+  Widget _buildSalesInputs() {
+    InputDecoration decoration(String label, String hint, {String? prefix}) =>
+        InputDecoration(
+          labelText: label,
+          hintText: hint,
+          prefixText: prefix,
+          isDense: true,
+          labelStyle: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 12),
+          hintStyle: const TextStyle(color: Color(0xFF52525B)),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFF27272A)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFF10B981)),
+          ),
+        );
+
+    return Container(
+      key: const Key('sales_inputs'),
+      margin: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Your expected sales (for per-sale fees):',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFFA1A1AA),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('sales_per_month_field'),
+                  controller: _salesController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9,]')),
+                  ],
+                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                  decoration: decoration('Sales a month', 'e.g. 500'),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  key: const Key('average_sale_field'),
+                  controller: _averageSaleController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                  ],
+                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                  decoration:
+                      decoration('Average sale', 'e.g. 20', prefix: r'$ '),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAiModelPicker() {
+    return Container(
+      key: const Key('ai_model_picker'),
+      margin: const EdgeInsets.only(bottom: 14),
+      child: FutureBuilder<List<AiModelPrice>>(
+        future: _loadAiModels(),
+        builder: (context, snapshot) {
+          const labelStyle = TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFFA1A1AA),
+          );
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Row(
+              children: [
+                SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                SizedBox(width: 8),
+                Text('Loading live AI model prices…', style: labelStyle),
+              ],
+            );
+          }
+          if (snapshot.hasError || (snapshot.data?.isEmpty ?? true)) {
+            return Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    "Couldn't load live AI model prices, so this cost stays "
+                    'Unknown.',
+                    key: Key('ai_models_error'),
+                    style: TextStyle(fontSize: 11.5, color: Color(0xFFFB923C)),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => _aiModels = null),
+                  child: const Text('Retry'),
+                ),
+              ],
+            );
+          }
+          final models = snapshot.data!;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('AI model (live prices from OpenRouter):',
+                  style: labelStyle),
+              const SizedBox(height: 8),
+              Autocomplete<AiModelPrice>(
+                key: const Key('ai_model_field'),
+                displayStringForOption: (model) => model.name,
+                optionsBuilder: (value) {
+                  final query = value.text.trim().toLowerCase();
+                  final matches = query.isEmpty
+                      ? models
+                      : models.where((m) =>
+                          m.name.toLowerCase().contains(query) ||
+                          m.id.toLowerCase().contains(query));
+                  return matches.take(30);
+                },
+                onSelected: (model) => setState(() => _aiModel = model),
+                fieldViewBuilder:
+                    (context, controller, focusNode, onFieldSubmitted) {
+                  return TextField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: 'Search ${models.length} models, e.g. llama',
+                      hintStyle: const TextStyle(color: Color(0xFF52525B)),
+                      isDense: true,
+                      prefixIcon: const Icon(Icons.search,
+                          size: 18, color: Color(0xFF71717A)),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide:
+                            const BorderSide(color: Color(0xFF27272A)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide:
+                            const BorderSide(color: Color(0xFF10B981)),
+                      ),
+                    ),
+                  );
+                },
+                optionsViewBuilder: (context, onSelected, options) {
+                  return Align(
+                    alignment: Alignment.topLeft,
+                    child: Material(
+                      color: const Color(0xFF1C1D24),
+                      elevation: 4,
+                      borderRadius: BorderRadius.circular(8),
+                      child: ConstrainedBox(
+                        constraints:
+                            const BoxConstraints(maxHeight: 240, maxWidth: 320),
+                        child: ListView(
+                          padding: EdgeInsets.zero,
+                          shrinkWrap: true,
+                          children: [
+                            for (final model in options)
+                              ListTile(
+                                dense: true,
+                                title: Text(model.name,
+                                    style: const TextStyle(
+                                        color: Colors.white, fontSize: 13)),
+                                subtitle: Text(
+                                  '\$${_perMillion(model.inputPerMillion)} in · '
+                                  '\$${_perMillion(model.outputPerMillion)} out '
+                                  'per 1M tokens',
+                                  style: const TextStyle(
+                                      color: Color(0xFFA1A1AA), fontSize: 11),
+                                ),
+                                onTap: () => onSelected(model),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Assumes ${AiModelPrice.assumptionLabel}.',
+                style: TextStyle(fontSize: 11, color: Color(0xFF71717A)),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  String _perMillion(double value) =>
+      value >= 1 || value == 0 ? value.toStringAsFixed(2) : value.toStringAsFixed(3);
 }

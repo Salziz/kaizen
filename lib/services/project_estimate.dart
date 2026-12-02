@@ -17,6 +17,13 @@ class ToolContribution {
   final String lastChecked;
   final String? knownLimitation;
 
+  /// The provider plan this figure is for at this usage level, e.g. "Pro".
+  final String? planName;
+
+  /// How a usage-based figure was worked out, e.g. "500 sales × $20 at
+  /// 2.9% + $0.30 per sale". Null for a plain plan price.
+  final String? costBasis;
+
   const ToolContribution({
     required this.toolName,
     required this.monthlyCost,
@@ -24,6 +31,8 @@ class ToolContribution {
     required this.isRecurring,
     required this.lastChecked,
     this.knownLimitation,
+    this.planName,
+    this.costBasis,
   });
 
   bool get hasKnownLimitation => knownLimitation != null;
@@ -82,7 +91,10 @@ ProjectEstimate buildProjectEstimate({
   required List<String> chosenToolNames,
   required UsageLevel usageLevel,
   required Map<String, ToolPriceEstimate> catalogue,
+  SalesVolume? sales,
+  AiModelPrice? aiModel,
 }) {
+  final requests = usageLevel.requestsPerMonth;
   final contributions = chosenToolNames.map((name) {
     final estimate = catalogue[name];
     if (estimate == null) {
@@ -96,13 +108,37 @@ ProjectEstimate buildProjectEstimate({
         knownLimitation: null,
       );
     }
+    final cost = estimate.costAtRequests(
+      requests,
+      sales: sales,
+      aiModel: aiModel,
+    );
+    final plan = estimate.planAt(requests);
+
+    // A per-sale or per-token figure is complete once its input is known,
+    // so the catalogue's "depends on ..." note no longer applies.
+    final usageResolved = cost != null &&
+        (estimate.transactionFee != null || estimate.tokenPriced);
+    String? costBasis;
+    if (usageResolved && estimate.transactionFee != null) {
+      costBasis = '${_count(sales!.salesPerMonth)} sales × '
+          '\$${_amount(sales.averageSale)} at '
+          '${estimate.transactionFee!.label}';
+    } else if (usageResolved && estimate.tokenPriced) {
+      costBasis = '${aiModel!.name}: \$${_amount(aiModel.inputPerMillion)} '
+          'in / \$${_amount(aiModel.outputPerMillion)} out per million '
+          'tokens, ${AiModelPrice.assumptionLabel}';
+    }
+
     return ToolContribution(
       toolName: name,
-      monthlyCost: estimate.costAtRequests(usageLevel.requestsPerMonth),
+      monthlyCost: cost,
       currency: estimate.currency,
       isRecurring: estimate.isRecurring,
       lastChecked: estimate.lastChecked,
-      knownLimitation: estimate.knownLimitation,
+      knownLimitation: usageResolved ? null : estimate.knownLimitation,
+      planName: plan?.name,
+      costBasis: costBasis,
     );
   }).toList(growable: false);
 
@@ -133,4 +169,15 @@ List<String> findCoverageGaps({
     }
   }
   return gaps;
+}
+
+String _count(int value) => value.toString().replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{3})+$)'),
+      (m) => '${m[1]},',
+    );
+
+String _amount(double value) {
+  if (value % 1 == 0) return value.toStringAsFixed(0);
+  if (value >= 0.01) return value.toStringAsFixed(2);
+  return value.toStringAsPrecision(2);
 }

@@ -75,7 +75,7 @@ const List<OnboardingToolCard> kHeroTools = [
     name: 'Sentry',
     tier: 'Team',
     category: 'Observability',
-    price: '\$26',
+    price: '\$29',
     cadence: '/month',
     accentColor: Color(0xFFA78BFA),
     gradientColors: [Color(0xFF2E1B54), Color(0xFF170E2C)],
@@ -779,7 +779,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   textBaseline: TextBaseline.alphabetic,
                   children: [
                     Text(
-                      '\$71',
+                      '\$74',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 38,
@@ -813,7 +813,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 // Stack items
                 _buildEstimateLine('Supabase Pro', '\$25/mo', 'Backend & DB'),
                 _buildEstimateLine('Vercel Pro', '\$20/mo', 'Frontend & Edge'),
-                _buildEstimateLine('Sentry Team', '\$26/mo', 'Observability'),
+                _buildEstimateLine('Sentry Team', '\$29/mo', 'Observability'),
               ],
             ),
           ),

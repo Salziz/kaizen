@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'controllers/chat_controller.dart';
+import 'services/catalogue_repository.dart';
 import 'screens/chat_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/projects_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Load the latest hosted prices in the background; the built-in copy is
+  // used until (and unless) they arrive.
+  unawaited(CatalogueRepository.instance.refresh());
   final prefs = SharedPreferencesAsync();
   final onboardingCompleted =
       await prefs.getBool('onboarding_completed') ?? false;

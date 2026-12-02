@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/project_state.dart';
 import 'shortlist_generator.dart';
-import 'tool_price_catalogue.dart';
+import 'catalogue_repository.dart';
 
 /// A minimal http.BaseClient backed directly by dart:io's HttpClient,
 /// used instead of package:http's default IOClient.
@@ -191,7 +191,7 @@ class GroqReplyService {
     final projectState = ProjectState.fromJson(envelope);
     return generateShortlist(
       projectState,
-      priceEstimates: kToolPriceCatalogue,
+      priceEstimates: CatalogueRepository.instance.catalogue,
     );
   }
 }

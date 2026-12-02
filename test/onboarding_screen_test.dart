@@ -55,7 +55,7 @@ void main() {
       // Screen 2 headline & content
       expect(find.byKey(const Key('onboarding_heading_screen_2')), findsOneWidget);
       expect(find.text('ESTIMATED MONTHLY TOTAL'), findsOneWidget);
-      expect(find.text('\$71'), findsOneWidget);
+      expect(find.text('\$74'), findsOneWidget);
       expect(find.text('Verified catalogue'), findsOneWidget);
     });
 
