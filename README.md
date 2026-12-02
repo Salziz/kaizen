@@ -8,15 +8,41 @@ Starting a new project usually means guessing your way through a stack: which fr
 
 Describe your app — by typing or by voice — and Kaizen recommends the tools best suited to build it, at the lowest realistic cost, with a clear breakdown of why each one made the list.
 
+| Onboarding | Projects | Chat with voice input | Estimate and share |
+| --- | --- | --- | --- |
+| ![Onboarding](docs/screenshots/onboarding.png) | ![Projects](docs/screenshots/projects.png) | ![Chat](docs/screenshots/chat-voice.png) | ![Estimate](docs/screenshots/estimate-share.png) |
+
+The projects shown in the screenshots are the sample workspaces the app seeds on first launch.
+
+## Features
+
+- **Voice or text input.** Tap the mic and describe your project. The words appear in the composer so you can correct them before sending. Uses the platform's speech recogniser (Android, iOS, and Chrome on the web).
+- **Tailored shortlist.** Three to six tools with why each fits, its tradeoff and how it sits against your budget.
+- **Upfront cost estimate.** Mark the tools you want and move along a fixed usage ladder (1k, 10k, 100k requests a month). Unknown or partial prices read "Unknown" and never become a made-up total.
+- **Shareable stack summary.** One tap sends a plain-text summary of the chosen stack, costs, usage assumption and price-check dates to any app through the share sheet.
+- **Projects.** Each project keeps its own conversation, recommended tools and status.
+- **Works without a key.** With no Groq key, Kaizen uses a built-in, rule-based extractor over the same price catalogue, so the app still runs offline or in a demo. Add a key in the app (key icon) or at build time for live AI replies.
+- **Honest failure.** When the phone cannot reach the service it says so and lets you retry without retyping.
+
 ## Core feature: Tool & Cost Recommendation
 
 1. **Describe your project.** Use the chat interface or voice input to explain what you're building — the kind of app, the core features, your constraints (budget, timeline, team size).
 2. **Get a tailored tool shortlist.** Kaizen extracts only stated project facts, asks for a project type and at least one constraint (budget, platform, or feature) when either is missing, then returns three to six options with project-specific fit and tradeoffs. Budget comparisons include their provider source and catalogue review date. Recurring estimates are compared with an explicitly monthly budget; total budgets are compared only when even one month of an individual tool or the listed options together proves a break, or when the recurring price is zero. Otherwise project duration is needed. When complete estimates are available, the shortlist shows the cost of using all listed options together and notes that some may be alternatives. Catalogue figures are USD. A budget in another currency still gets fit/break language when no rate is needed (a listed cost of zero, or a zero cap against a strictly positive listed cost or fee); other cross-currency comparisons stay unknown, with no conversion. Variable fees are unknown unless the cap itself settles them (a zero cap is broken by any positive charge). Catalogue amounts are estimates, not live quotes; verify provider pricing before committing to a budget.
 3. **Ask follow-up questions.** Not sure why a tool was recommended, or how it stacks up against an alternative for your specific use case? Ask directly inside the flow — Kaizen explains what makes each option particularly suited (or unsuited) to what you're trying to build.
-4. **Select and estimate.** Choose the tools you want to move forward with. Live, verified cost estimates are a later step; review provider pricing before committing to a budget.
-5. **Share and go.** Once your stack is locked in, share the project setup forward to start building.
+4. **Select and estimate.** Mark the tools you want to move forward with and see the estimate at your expected usage. Figures come from a reviewed price catalogue, not live quotes; review provider pricing before committing to a budget.
+5. **Share and go.** Tap **Share this stack** to send the summary to a teammate, a client or your notes.
 
 The goal is simple: walk in with an idea, walk out with a tailored starter stack and a clear next step on costs.
+
+## Running it
+
+```powershell
+flutter pub get
+flutter test
+flutter run
+```
+
+Voice input needs microphone permission (Android `RECORD_AUDIO`, iOS microphone and speech recognition). If recognition is unavailable, Kaizen says so and you can type instead.
 
 ## Local Groq configuration
 

@@ -3,7 +3,12 @@ import 'package:flutter/material.dart';
 import '../models/usage_level.dart';
 import '../services/project_estimate.dart';
 import '../services/shortlist_generator.dart';
+import '../services/stack_summary.dart';
 import '../services/tool_price_catalogue.dart';
+
+/// Hands a finished stack summary to the platform share sheet. Injected so
+/// widget tests can capture the text without a real share sheet.
+typedef ShareSummary = Future<void> Function(String summary);
 
 /// Interactive UI delivering TFS-007 (The Number).
 ///
@@ -21,10 +26,18 @@ class ShortlistEstimateWidget extends StatefulWidget {
     super.key,
     required this.shortlist,
     this.catalogue = kToolPriceCatalogue,
+    this.projectTitle = 'My project',
+    this.onShareSummary,
   });
 
   final ShortlistResult shortlist;
   final Map<String, ToolPriceEstimate> catalogue;
+
+  /// Used as the heading of the shared stack summary.
+  final String projectTitle;
+
+  /// When null, the share button is hidden.
+  final ShareSummary? onShareSummary;
 
   @override
   State<ShortlistEstimateWidget> createState() =>
@@ -496,7 +509,47 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
             ),
           ),
         ],
+        if (widget.onShareSummary != null) ...[
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const Key('share_stack_button'),
+              onPressed: _shareSummary,
+              icon: const Icon(Icons.ios_share, size: 18),
+              label: const Text('Share this stack'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF10B981),
+                side: const BorderSide(color: Color(0xFF10B981)),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
     );
+  }
+
+  Future<void> _shareSummary() async {
+    final share = widget.onShareSummary;
+    if (share == null || _markedTools.isEmpty) {
+      return;
+    }
+    // Keep the shortlist's order, not the order tools were tapped.
+    final chosen = widget.shortlist.recommendations
+        .map((r) => r.name)
+        .where(_markedTools.contains)
+        .toList();
+    final summary = buildStackSummary(
+      projectTitle: widget.projectTitle,
+      shortlist: widget.shortlist,
+      chosenToolNames: chosen,
+      usageLevel: _selectedLevel,
+      catalogue: widget.catalogue,
+    );
+    await share(summary);
   }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../controllers/chat_controller.dart';
@@ -11,6 +12,7 @@ import '../models/project_state.dart';
 import '../services/conversation_store.dart';
 import '../services/recommendation_gate.dart';
 import '../services/shortlist_generator.dart';
+import '../services/voice_input.dart';
 import '../widgets/shortlist_estimate_widget.dart';
 import '../widgets/groq_api_key_modal.dart';
 
@@ -23,11 +25,19 @@ class ChatScreen extends StatefulWidget {
     this.controller,
     this.project,
     this.projectTitle = 'New project',
+    this.voiceInput,
+    this.shareSummary,
   });
 
   final ChatController? controller;
   final ProjectItem? project;
   final String projectTitle;
+
+  /// Speech-to-text for the composer. Defaults to the platform recogniser.
+  final VoiceInput? voiceInput;
+
+  /// Sends a stack summary to the share sheet. Defaults to share_plus.
+  final ShareSummary? shareSummary;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -51,6 +61,9 @@ class _ChatScreenState extends State<ChatScreen>
   bool _initialized = false;
   bool _isSending = false;
   bool _hasGroqKey = false;
+  bool _isListening = false;
+  String _textBeforeListening = '';
+  late final VoiceInput _voiceInput;
   late ProjectItem? _currentProject;
 
   @override
@@ -60,6 +73,7 @@ class _ChatScreenState extends State<ChatScreen>
   void initState() {
     super.initState();
     _currentProject = widget.project;
+    _voiceInput = widget.voiceInput ?? SpeechToTextVoiceInput();
     _store = ConversationStore(projectId: widget.project?.id);
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? ChatController(_store);
@@ -491,6 +505,67 @@ class _ChatScreenState extends State<ChatScreen>
     }
   }
 
+  Future<void> _toggleListening() async {
+    if (_isListening) {
+      await _voiceInput.stop();
+      if (mounted) {
+        setState(() => _isListening = false);
+      }
+      return;
+    }
+
+    final available = await _voiceInput.initialize();
+    if (!mounted) {
+      return;
+    }
+    if (!available) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          key: Key('voice_unavailable_snackbar'),
+          content: Text(
+            "Voice input isn't available here. Check microphone "
+            'permission, or type your description instead.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final existing = _textController.text.trimRight();
+    _textBeforeListening = existing.isEmpty ? '' : '$existing ';
+    setState(() => _isListening = true);
+    await _voiceInput.start(
+      onWords: (words) {
+        if (!mounted) {
+          return;
+        }
+        final text = '$_textBeforeListening$words';
+        _textController.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+        unawaited(_store.saveDraft(text));
+        setState(() {});
+      },
+      onDone: () {
+        if (mounted) {
+          setState(() => _isListening = false);
+        }
+      },
+    );
+  }
+
+  Future<void> _shareSummary(String summary) async {
+    final share = widget.shareSummary;
+    if (share != null) {
+      await share(summary);
+      return;
+    }
+    await SharePlus.instance.share(
+      ShareParams(text: summary, subject: 'My starter stack from Kaizen'),
+    );
+  }
+
   void _retryLatest() {
     final userMessages = _controller.messages.where(
       (item) =>
@@ -569,6 +644,9 @@ class _ChatScreenState extends State<ChatScreen>
 
   @override
   void dispose() {
+    if (_isListening) {
+      unawaited(_voiceInput.stop());
+    }
     WidgetsBinding.instance.removeObserver(this);
     _controller.removeListener(_onControllerChanged);
     if (_ownsController) {
@@ -719,7 +797,11 @@ class _ChatScreenState extends State<ChatScreen>
                 : null,
           );
         }
-        return _AssistantBlock(message: message);
+        return _AssistantBlock(
+          message: message,
+          projectTitle: _currentProject?.title ?? widget.projectTitle,
+          onShareSummary: _shareSummary,
+        );
       },
     );
   }
@@ -771,10 +853,12 @@ class _ChatScreenState extends State<ChatScreen>
                         color: Colors.white,
                         fontSize: 14.5,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         border: InputBorder.none,
-                        hintText: 'Describe the app you want to build',
-                        hintStyle: TextStyle(color: Color(0xFF52525B)),
+                        hintText: _isListening
+                            ? 'Listening… describe your app'
+                            : 'Describe the app you want to build',
+                        hintStyle: const TextStyle(color: Color(0xFF52525B)),
                         isDense: true,
                       ),
                       onChanged: (value) {
@@ -784,6 +868,12 @@ class _ChatScreenState extends State<ChatScreen>
                     ),
                   ),
                 ),
+              ),
+              const SizedBox(width: 8),
+              _MicButton(
+                listening: _isListening,
+                enabled: !waiting && !_isSending,
+                onTap: () => unawaited(_toggleListening()),
               ),
               const SizedBox(width: 8),
               _SendButton(enabled: canSend, onTap: () => unawaited(_send())),
@@ -939,9 +1029,15 @@ class _UserBubble extends StatelessWidget {
 }
 
 class _AssistantBlock extends StatelessWidget {
-  const _AssistantBlock({required this.message});
+  const _AssistantBlock({
+    required this.message,
+    required this.projectTitle,
+    required this.onShareSummary,
+  });
 
   final ChatMessage message;
+  final String projectTitle;
+  final ShareSummary onShareSummary;
 
   @override
   Widget build(BuildContext context) {
@@ -955,7 +1051,11 @@ class _AssistantBlock extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: const Color(0xFF27272A)),
         ),
-        child: ShortlistEstimateWidget(shortlist: message.shortlist!),
+        child: ShortlistEstimateWidget(
+          shortlist: message.shortlist!,
+          projectTitle: projectTitle,
+          onShareSummary: onShareSummary,
+        ),
       );
     }
 
@@ -998,6 +1098,51 @@ class _ReplyDots extends StatelessWidget {
                 style: TextStyle(fontSize: 11.5, color: Color(0xFFA1A1AA)),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MicButton extends StatelessWidget {
+  const _MicButton({
+    required this.listening,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final bool listening;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: listening ? 'Stop listening' : 'Describe your app by voice',
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        // An IconButton rather than an ElevatedButton, so the send button
+        // stays the composer's only ElevatedButton.
+        child: IconButton(
+          key: const Key('mic_button'),
+          onPressed: enabled || listening ? onTap : null,
+          style: IconButton.styleFrom(
+            shape: const CircleBorder(),
+            padding: EdgeInsets.zero,
+            backgroundColor:
+                listening ? const Color(0xFFEF4444) : const Color(0xFF1C1D24),
+            side: BorderSide(
+              color: listening
+                  ? const Color(0xFFEF4444)
+                  : const Color(0xFF27272A),
+            ),
+          ),
+          icon: Icon(
+            listening ? Icons.stop_rounded : Icons.mic_none_rounded,
+            color: listening ? Colors.white : const Color(0xFFA1A1AA),
+            size: 20,
+          ),
         ),
       ),
     );
