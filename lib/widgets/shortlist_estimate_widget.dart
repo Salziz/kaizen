@@ -81,6 +81,7 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
   final TextEditingController _averageSaleController = TextEditingController();
   Future<List<AiModelPrice>>? _aiModels;
   AiModelPrice? _aiModel;
+  bool _aiModelIsDefault = false;
 
   Map<String, ToolPriceEstimate> get _catalogue =>
       widget.catalogue ?? CatalogueRepository.instance.catalogue;
@@ -113,7 +114,22 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
 
   Future<List<AiModelPrice>> _loadAiModels() {
     return _aiModels ??=
-        (widget.loadAiModels ?? AiModelPriceService.instance.models)();
+        (widget.loadAiModels ?? AiModelPriceService.instance.models)().then((
+          models,
+        ) {
+          // Start from a sensible model so the cost is never left Unknown
+          // just because nobody has picked one yet.
+          if (mounted && _aiModel == null) {
+            final fallback = pickDefaultAiModel(models);
+            if (fallback != null) {
+              setState(() {
+                _aiModel = fallback;
+                _aiModelIsDefault = true;
+              });
+            }
+          }
+          return models;
+        });
   }
 
   void _toggleTool(String toolName) {
@@ -919,10 +935,15 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
               const SizedBox(height: 8),
               Autocomplete<AiModelPrice>(
                 key: const Key('ai_model_field'),
+                initialValue: TextEditingValue(text: _aiModel?.name ?? ''),
                 displayStringForOption: (model) => model.name,
                 optionsBuilder: (value) {
                   final query = value.text.trim().toLowerCase();
-                  final matches = query.isEmpty
+                  // The field starts out holding the chosen model's name;
+                  // that should list every model, not just itself.
+                  final showAll =
+                      query.isEmpty || query == _aiModel?.name.toLowerCase();
+                  final matches = showAll
                       ? models
                       : models.where(
                           (m) =>
@@ -934,7 +955,10 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                 onSelected: (model) {
                   // Close the keyboard and the list once a model is picked.
                   FocusManager.instance.primaryFocus?.unfocus();
-                  setState(() => _aiModel = model);
+                  setState(() {
+                    _aiModel = model;
+                    _aiModelIsDefault = false;
+                  });
                 },
                 fieldViewBuilder:
                     (context, controller, focusNode, onFieldSubmitted) {
@@ -1015,6 +1039,16 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                 },
               ),
               const SizedBox(height: 4),
+              if (_aiModelIsDefault && _aiModel != null)
+                Text(
+                  'Priced with ${_aiModel!.name} for now. Search to compare '
+                  'another model.',
+                  key: const Key('ai_model_default_note'),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFFA1A1AA),
+                  ),
+                ),
               const Text(
                 'Assumes ${AiModelPrice.assumptionLabel}.',
                 style: TextStyle(fontSize: 11, color: Color(0xFF71717A)),
