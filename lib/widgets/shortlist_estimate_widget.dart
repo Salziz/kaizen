@@ -781,6 +781,8 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
       requestsPerMonth: _selectedLevel.requestsPerMonth,
       catalogue: _catalogue,
       newId: () => '${n++}',
+      sales: _sales,
+      aiModel: _aiModel,
     );
     await store.save([...existing, ...added]);
     if (!mounted) return;

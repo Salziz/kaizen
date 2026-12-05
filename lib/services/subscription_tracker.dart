@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/pricing.dart';
 import 'shortlist_generator.dart';
 import 'stack_summary.dart' show formatMoneyAmount;
 
@@ -117,18 +118,28 @@ List<TrackedSubscription> trackChosenTools({
   required int requestsPerMonth,
   required Map<String, ToolPriceEstimate> catalogue,
   required String Function() newId,
+  SalesVolume? sales,
+  AiModelPrice? aiModel,
 }) {
   return [
     for (final name in chosenToolNames)
       () {
         final estimate = catalogue[name];
         final plan = estimate?.planAt(requestsPerMonth);
-        final cost = estimate?.costAtRequests(requestsPerMonth);
+        final cost = estimate?.costAtRequests(
+          requestsPerMonth,
+          sales: sales,
+          aiModel: aiModel,
+        );
+        // A per-token tool is billed by the chosen model, not a plan.
+        final planName = estimate?.tokenPriced == true
+            ? (cost == null ? null : aiModel?.name)
+            : plan?.name;
         return TrackedSubscription(
           id: newId(),
           projectTitle: projectTitle,
           toolName: name,
-          planName: plan?.name,
+          planName: planName,
           monthlyCost: cost,
           currency: estimate?.currency ?? 'USD',
           priceWhenTracked: plan?.monthlyAmount ?? cost,

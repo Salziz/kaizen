@@ -8,6 +8,10 @@ Starting a new project usually means guessing your way through a stack: which fr
 
 Describe your app — by typing or by voice — and Kaizen recommends the tools best suited to build it, at the lowest realistic cost, with a clear breakdown of why each one made the list.
 
+[![Kaizen demo: describe an app, tick tools, see the total, the diagram and the subscriptions tab](docs/demo/kaizen-demo-poster.jpg)](docs/demo/kaizen-demo.mp4)
+
+**[Watch the 60-second demo](docs/demo/kaizen-demo.mp4)**, recorded on a Galaxy A17 with a live Groq key: one prompt, an AI-picked shortlist, a $3.30/month estimate, the stack diagram and the Subscriptions tab.
+
 | Projects | Shortlist | Estimate | Stack diagram | Subscriptions |
 | --- | --- | --- | --- | --- |
 | ![Projects](docs/screenshots/projects.png) | ![Shortlist](docs/screenshots/shortlist.png) | ![Estimate](docs/screenshots/estimate.png) | ![Stack diagram](docs/screenshots/diagram.png) | ![Subscriptions](docs/screenshots/subscriptions.png) |

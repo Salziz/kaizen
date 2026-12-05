@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kaizen/models/pricing.dart';
 import 'package:kaizen/models/usage_level.dart';
 import 'package:kaizen/services/recommendation_gate.dart';
 import 'package:kaizen/services/shortlist_generator.dart';
@@ -128,6 +129,33 @@ void main() {
       expect(subs.first.monthlyCost, 25);
       expect(subs.first.priceWhenTracked, 25);
       expect(subs.last.monthlyCost, isNull); // per-sale fees, not guessed
+    });
+
+    test('a per-token tool is tracked at the chosen model\'s price', () {
+      const model = AiModelPrice(
+        id: 'openai/gpt-4o-mini',
+        name: 'GPT-4o mini',
+        inputPerToken: 0.00000015,
+        outputPerToken: 0.0000006,
+      );
+      final subs = trackChosenTools(
+        projectTitle: 'Support Desk',
+        chosenToolNames: const ['OpenRouter'],
+        requestsPerMonth: 10000,
+        catalogue: kToolPriceCatalogue,
+        newId: () => 'id',
+        aiModel: model,
+      );
+      expect(subs.single.monthlyCost, closeTo(3.30, 0.001));
+      expect(subs.single.planName, 'GPT-4o mini');
+      final unpriced = trackChosenTools(
+        projectTitle: 'Support Desk',
+        chosenToolNames: const ['OpenRouter'],
+        requestsPerMonth: 10000,
+        catalogue: kToolPriceCatalogue,
+        newId: () => 'id',
+      );
+      expect(unpriced.single.monthlyCost, isNull);
     });
 
     test('monthly spend counts paid, free and unknown separately', () {
