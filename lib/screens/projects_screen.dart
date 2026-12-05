@@ -103,6 +103,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   }
 
   void _openProject(ProjectItem project) {
+    // A "Deleted … / Undo" notice shouldn't follow into the chat and cover
+    // the message box.
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     Navigator.of(context)
         .push(
           MaterialPageRoute<void>(builder: (_) => ChatScreen(project: project)),

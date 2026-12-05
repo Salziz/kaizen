@@ -12,6 +12,7 @@ class ProjectItem {
     required this.estimatedMonthlyCost,
     required this.updatedAt,
     this.status = 'Evaluating Stack',
+    this.chosenTools = const [],
   });
 
   final String id;
@@ -24,6 +25,10 @@ class ProjectItem {
   final DateTime updatedAt;
   final String status;
 
+  /// The tools the person ticked in the estimate, so the ticks come back
+  /// when the chat is reopened. Empty until they tick something.
+  final List<String> chosenTools;
+
   ProjectItem copyWith({
     String? id,
     String? title,
@@ -34,42 +39,47 @@ class ProjectItem {
     String? estimatedMonthlyCost,
     DateTime? updatedAt,
     String? status,
-  }) =>
-      ProjectItem(
-        id: id ?? this.id,
-        title: title ?? this.title,
-        description: description ?? this.description,
-        domain: domain ?? this.domain,
-        stage: stage ?? this.stage,
-        tools: tools ?? this.tools,
-        estimatedMonthlyCost: estimatedMonthlyCost ?? this.estimatedMonthlyCost,
-        updatedAt: updatedAt ?? this.updatedAt,
-        status: status ?? this.status,
-      );
+    List<String>? chosenTools,
+  }) => ProjectItem(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    description: description ?? this.description,
+    domain: domain ?? this.domain,
+    stage: stage ?? this.stage,
+    tools: tools ?? this.tools,
+    estimatedMonthlyCost: estimatedMonthlyCost ?? this.estimatedMonthlyCost,
+    updatedAt: updatedAt ?? this.updatedAt,
+    status: status ?? this.status,
+    chosenTools: chosenTools ?? this.chosenTools,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'description': description,
-        'domain': domain,
-        'stage': stage,
-        'tools': tools,
-        'estimatedMonthlyCost': estimatedMonthlyCost,
-        'updatedAt': updatedAt.toIso8601String(),
-        'status': status,
-      };
+    'id': id,
+    'title': title,
+    'description': description,
+    'domain': domain,
+    'stage': stage,
+    'tools': tools,
+    'estimatedMonthlyCost': estimatedMonthlyCost,
+    'updatedAt': updatedAt.toIso8601String(),
+    'status': status,
+    'chosenTools': chosenTools,
+  };
 
   factory ProjectItem.fromJson(Map<String, dynamic> json) => ProjectItem(
-        id: json['id'] as String,
-        title: json['title'] as String,
-        description: json['description'] as String,
-        domain: json['domain'] as String,
-        stage: json['stage'] as String? ?? 'MVP',
-        tools: (json['tools'] as List<dynamic>).map((e) => e as String).toList(),
-        estimatedMonthlyCost: json['estimatedMonthlyCost'] as String,
-        updatedAt: DateTime.parse(json['updatedAt'] as String),
-        status: json['status'] as String? ?? 'Evaluating Stack',
-      );
+    id: json['id'] as String,
+    title: json['title'] as String,
+    description: json['description'] as String,
+    domain: json['domain'] as String,
+    stage: json['stage'] as String? ?? 'MVP',
+    tools: (json['tools'] as List<dynamic>).map((e) => e as String).toList(),
+    estimatedMonthlyCost: json['estimatedMonthlyCost'] as String,
+    updatedAt: DateTime.parse(json['updatedAt'] as String),
+    status: json['status'] as String? ?? 'Evaluating Stack',
+    chosenTools: (json['chosenTools'] as List<dynamic>? ?? const [])
+        .map((e) => e as String)
+        .toList(),
+  );
 
   static List<ProjectItem> sampleProjects() {
     final now = DateTime.now();

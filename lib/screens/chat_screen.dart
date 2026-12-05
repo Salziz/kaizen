@@ -103,11 +103,16 @@ class _ChatScreenState extends State<ChatScreen>
   /// ticked in the estimate and their monthly total.
   void _onEstimateChanged(List<String> tools, double? monthlyTotal) {
     final project = _currentProject;
-    if (project == null || tools.isEmpty) return;
+    if (project == null) return;
+    if (tools.isEmpty) {
+      unawaited(_persistProjectUpdate(project.copyWith(chosenTools: const [])));
+      return;
+    }
     unawaited(
       _persistProjectUpdate(
         project.copyWith(
           tools: tools,
+          chosenTools: tools,
           estimatedMonthlyCost: monthlyTotal == null
               ? 'Unknown'
               : '\$${formatMoneyAmount(monthlyTotal)}',
@@ -536,6 +541,7 @@ class _ChatScreenState extends State<ChatScreen>
             _persistProjectUpdate(
               _currentProject!.copyWith(
                 tools: recommendedTools,
+                chosenTools: const [],
                 status: 'Architecture Ready',
                 updatedAt: DateTime.now(),
               ),
@@ -855,6 +861,7 @@ class _ChatScreenState extends State<ChatScreen>
           projectTitle: _currentProject?.title ?? widget.projectTitle,
           onShareSummary: _shareSummary,
           onEstimateChanged: _onEstimateChanged,
+          chosenTools: _currentProject?.chosenTools ?? const [],
         );
       },
     );
@@ -1099,10 +1106,12 @@ class _AssistantBlock extends StatelessWidget {
     required this.projectTitle,
     required this.onShareSummary,
     this.onEstimateChanged,
+    this.chosenTools = const [],
   });
 
   final void Function(List<String> tools, double? monthlyTotal)?
   onEstimateChanged;
+  final List<String> chosenTools;
 
   final ChatMessage message;
   final String projectTitle;
@@ -1125,6 +1134,7 @@ class _AssistantBlock extends StatelessWidget {
           projectTitle: projectTitle,
           onShareSummary: onShareSummary,
           onEstimateChanged: onEstimateChanged,
+          initiallyChosen: chosenTools,
         ),
       );
     }

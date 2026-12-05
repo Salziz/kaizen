@@ -41,7 +41,11 @@ class ShortlistEstimateWidget extends StatefulWidget {
     this.loadAiModels,
     this.subscriptionStore,
     this.onEstimateChanged,
+    this.initiallyChosen = const [],
   });
+
+  /// Tools ticked last time; those in this shortlist start ticked.
+  final List<String> initiallyChosen;
 
   /// Told the ticked tools (in shortlist order) and the monthly total
   /// (null when unknown) whenever either changes, e.g. to update the
@@ -85,6 +89,13 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
 
   Map<String, ToolPriceEstimate> get _catalogue =>
       widget.catalogue ?? CatalogueRepository.instance.catalogue;
+
+  @override
+  void initState() {
+    super.initState();
+    final names = widget.shortlist.recommendations.map((r) => r.name).toSet();
+    _markedTools.addAll(widget.initiallyChosen.where(names.contains));
+  }
 
   @override
   void dispose() {
@@ -712,6 +723,8 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
     final callback = widget.onEstimateChanged;
     if (callback == null) return;
     final tools = _chosenInOrder;
+    // Nothing ticked yet and nothing reported: don't wipe saved ticks.
+    if (tools.isEmpty && _lastReported == null) return;
     final key = '${tools.join('|')}=$total';
     if (key == _lastReported) return;
     _lastReported = key;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kaizen/models/project_item.dart';
 import 'package:kaizen/services/recommendation_gate.dart';
 import 'package:kaizen/services/shortlist_generator.dart';
 import 'package:kaizen/widgets/shortlist_estimate_widget.dart';
@@ -174,5 +175,39 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('project_estimate_total'))).data,
       'Unknown',
     );
+  });
+
+  testWidgets('tools ticked last time come back ticked', (tester) async {
+    List<String>? reported;
+    await tester.pumpWidget(
+      _host(
+        ShortlistEstimateWidget(
+          shortlist: _shopShortlist,
+          initiallyChosen: const ['Shopify', 'Not In This Shortlist'],
+          onEstimateChanged: (tools, _) => reported = tools,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('project_estimate_total')), findsOneWidget);
+    expect(reported, ['Shopify']);
+  });
+
+  test('saved projects without chosenTools still load', () {
+    final project = ProjectItem.fromJson({
+      'id': 'p1',
+      'title': 'Old',
+      'description': '',
+      'domain': 'Web',
+      'tools': <String>[],
+      'estimatedMonthlyCost': r'$0',
+      'updatedAt': '2026-12-01T00:00:00.000',
+    });
+    expect(project.chosenTools, isEmpty);
+    final round = ProjectItem.fromJson(
+      project.copyWith(chosenTools: ['Shopify']).toJson(),
+    );
+    expect(round.chosenTools, ['Shopify']);
   });
 }
