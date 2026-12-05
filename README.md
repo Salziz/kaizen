@@ -8,20 +8,22 @@ Starting a new project usually means guessing your way through a stack: which fr
 
 Describe your app — by typing or by voice — and Kaizen recommends the tools best suited to build it, at the lowest realistic cost, with a clear breakdown of why each one made the list.
 
-| Onboarding | Projects | Chat with voice input | Estimate with sales | Share |
+| Projects | Shortlist | Estimate | Stack diagram | Subscriptions |
 | --- | --- | --- | --- | --- |
-| ![Onboarding](docs/screenshots/onboarding.png) | ![Projects](docs/screenshots/projects.png) | ![Chat](docs/screenshots/chat-voice.png) | ![Estimate](docs/screenshots/estimate-sales.png) | ![Share](docs/screenshots/estimate-share.png) |
+| ![Projects](docs/screenshots/projects.png) | ![Shortlist](docs/screenshots/shortlist.png) | ![Estimate](docs/screenshots/estimate.png) | ![Stack diagram](docs/screenshots/diagram.png) | ![Subscriptions](docs/screenshots/subscriptions.png) |
 
-The projects shown in the screenshots are the sample workspaces the app seeds on first launch.
+The projects and subscriptions shown are sample data. These screenshots were taken in offline mode (no Groq key).
 
 ## Features
 
 - **Voice or text input.** Tap the mic and describe your project. The words appear in the composer so you can correct them before sending. Uses the platform's speech recogniser (Android, iOS, and Chrome on the web).
-- **AI-picked shortlist.** With a Groq key, the AI reads your prompt and picks three to six tools from a catalogue of 37 (databases, auth, hosting, mobile builds, payments including Paystack, email, analytics, search, maps, AI and more), explaining why each fits your project and its main downside. It can only pick tools in the catalogue, and Kaizen adds the prices itself, so the AI never makes up a number. If its answer doesn't check out, Kaizen falls back to its built-in rules.
+- **AI-picked shortlist.** With a Groq key, the AI reads your prompt and picks three to six tools from a catalogue of 37 (databases, auth, hosting, mobile builds, payments including Paystack, email, analytics, search, maps, AI and more), explaining why each fits your project and its main downside. It can only pick tools in the catalogue, and Kaizen adds the prices itself, so the AI never makes up a number. If its answer doesn't check out, Kaizen falls back to its built-in rules, and a label under the shortlist always says whether the AI or the rules picked it.
 - **Upfront cost estimate.** Mark the tools you want and move along a fixed usage ladder (1k, 10k, 100k requests a month). Each tool's price comes from its real plans, so moving up the ladder switches, for example, Supabase from Free to Pro ($25). Unknown prices read "Unknown" and never become a made-up total.
 - **Per-sale fees worked out.** For payment tools like Stripe (2.9% + $0.30 per sale), enter your expected sales a month and average sale, and Kaizen calculates the fee exactly.
 - **Live AI model prices.** For AI projects Kaizen suggests OpenRouter and lets you pick from its live model list (read from OpenRouter's free public API, no key needed). The cost is worked out per token, assuming about 1,000 input and 300 output tokens per request. If the list can't be loaded, the cost stays "Unknown" rather than showing old numbers.
 - **Prices you can update without a release.** The price catalogue is hosted in this repo at [`catalogue/tool_prices.json`](catalogue/tool_prices.json). The app downloads it at launch, caches it for offline use, and falls back to the copy built into the app.
+- **Stack diagram.** Tap **See diagram** to see your app with each chosen tool branching off it, grouped into hosting, AI, data, users and payments, messaging and monitoring, with each tool's plan and monthly cost and the total. **Export** shares it as [Mermaid](https://mermaid.js.org) text, which GitHub, Notion and most diagram tools draw for free.
+- **Subscription tracking.** Tap **Track these tools** and they move to the **Subscriptions** tab, which shows what you spend a month across all projects, plans renewing in the next two weeks, free plans you are close to outgrowing (enter your usage and the limit), and any tool whose price changed in the hosted catalogue since you started tracking it. Everything stays on the phone.
 - **Shareable stack summary.** One tap sends a plain-text summary of the chosen stack, costs, usage assumption and price-check dates to any app through the share sheet.
 - **Projects.** Each project keeps its own conversation, recommended tools and status.
 - **Works without a key.** With no Groq key, Kaizen shows an "Offline mode" notice and uses simple built-in rules, so the app still runs offline or in a demo. Add a key in the app (key icon or **Add key**) or at build time for AI-picked shortlists.
@@ -30,10 +32,10 @@ The projects shown in the screenshots are the sample workspaces the app seeds on
 ## Core feature: Tool & Cost Recommendation
 
 1. **Describe your project.** Use the chat interface or voice input to explain what you're building — the kind of app, the core features, your constraints (budget, timeline, team size).
-2. **Get a tailored tool shortlist.** Kaizen extracts only stated project facts, asks for a project type and at least one constraint (budget, platform, or feature) when either is missing, then returns three to six options with project-specific fit and tradeoffs. Budget comparisons include their provider source and catalogue review date. Recurring estimates are compared with an explicitly monthly budget; total budgets are compared only when even one month of an individual tool or the listed options together proves a break, or when the recurring price is zero. Otherwise project duration is needed. When complete estimates are available, the shortlist shows the cost of using all listed options together and notes that some may be alternatives. Catalogue figures are USD. A budget in another currency still gets fit/break language when no rate is needed (a listed cost of zero, or a zero cap against a strictly positive listed cost or fee); other cross-currency comparisons stay unknown, with no conversion. Variable fees are unknown unless the cap itself settles them (a zero cap is broken by any positive charge). Catalogue amounts are estimates, not live quotes; verify provider pricing before committing to a budget.
-3. **Ask follow-up questions.** Not sure why a tool was recommended, or how it stacks up against an alternative for your specific use case? Ask directly inside the flow — Kaizen explains what makes each option particularly suited (or unsuited) to what you're trying to build.
+2. **Get a tailored tool shortlist.** Kaizen uses only the facts you stated, asks for a project type and one constraint (budget, platform or a feature) if either is missing, and returns three to six tools with why each fits and its main downside. Each tool says whether it fits your budget. The detailed rules are in [docs/budget-rules.md](docs/budget-rules.md).
+3. **Refine it.** Add more detail in the chat (another feature, a different budget) and Kaizen rebuilds the shortlist from everything you've said so far.
 4. **Select and estimate.** Mark the tools you want to move forward with and see the estimate at your expected usage. Figures come from a reviewed price catalogue, not live quotes; review provider pricing before committing to a budget.
-5. **Share and go.** Tap **Share this stack** to send the summary to a teammate, a client or your notes.
+5. **See it, share it, track it.** See the stack as a diagram, share the summary, and track the tools so Kaizen watches their cost after you start building.
 
 The goal is simple: walk in with an idea, walk out with a tailored starter stack and a clear next step on costs.
 
@@ -79,7 +81,12 @@ Groq key server-side.
 
 ## Roadmap
 
-Tool selection is the first step — what happens *after* you commit to a stack is next on the list.
+- **Real follow-up answers.** Ask "why Supabase over Firebase?" and get an explanation instead of a new shortlist.
+- **Shared key.** A small server holds the Groq key so nobody needs their own.
+- **Renewal reminders.** Phone notifications a few days before a plan renews.
+- **Prices in naira** using a live exchange rate.
+
+Fonts: [Space Grotesk](https://github.com/floriankarsten/space-grotesk) and [Inter](https://github.com/rsms/inter), both under the SIL Open Font License (see `assets/fonts/`).
 
 ---
 

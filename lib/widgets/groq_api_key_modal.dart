@@ -22,7 +22,7 @@ Future<void> showGroqApiKeyModal(
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: const Color(0xFF14151B),
+    backgroundColor: const Color(0xFF17191F),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -49,7 +49,7 @@ Future<void> showGroqApiKeyModal(
                         Icon(
                           hasKey ? Icons.bolt_rounded : Icons.key_rounded,
                           color: hasKey
-                              ? const Color(0xFF10B981)
+                              ? const Color(0xFFC6F432)
                               : Colors.white,
                           size: 20,
                         ),
@@ -77,7 +77,7 @@ Future<void> showGroqApiKeyModal(
                       : 'Currently using Stage-Safe Demo Fallback. Enter your Groq API key to test live LLM fact extraction.',
                   style: TextStyle(
                     color: hasKey
-                        ? const Color(0xFF34D399)
+                        ? const Color(0xFFC6F432)
                         : const Color(0xFFA1A1AA),
                     fontSize: 13,
                   ),
@@ -102,22 +102,22 @@ Future<void> showGroqApiKeyModal(
                     hintText: 'gsk_...',
                     hintStyle: const TextStyle(color: Color(0xFF52525B)),
                     filled: true,
-                    fillColor: const Color(0xFF1C1D24),
+                    fillColor: const Color(0xFF1E2128),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 14,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFF27272A)),
+                      borderSide: const BorderSide(color: Color(0xFF2A2D35)),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFF27272A)),
+                      borderSide: const BorderSide(color: Color(0xFF2A2D35)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFF10B981)),
+                      borderSide: const BorderSide(color: Color(0xFFC6F432)),
                     ),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -151,22 +151,22 @@ Future<void> showGroqApiKeyModal(
                     hintText: 'e.g. $kDefaultGroqModel',
                     hintStyle: const TextStyle(color: Color(0xFF52525B)),
                     filled: true,
-                    fillColor: const Color(0xFF1C1D24),
+                    fillColor: const Color(0xFF1E2128),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 14,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFF27272A)),
+                      borderSide: const BorderSide(color: Color(0xFF2A2D35)),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFF27272A)),
+                      borderSide: const BorderSide(color: Color(0xFF2A2D35)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFF10B981)),
+                      borderSide: const BorderSide(color: Color(0xFFC6F432)),
                     ),
                   ),
                 ),
@@ -179,11 +179,11 @@ Future<void> showGroqApiKeyModal(
                         'openai/gpt-oss-120b',
                         style: TextStyle(
                           fontSize: 11,
-                          color: Color(0xFF10B981),
+                          color: Color(0xFFC6F432),
                         ),
                       ),
-                      backgroundColor: const Color(0xFF1C1D24),
-                      side: const BorderSide(color: Color(0xFF27272A)),
+                      backgroundColor: const Color(0xFF1E2128),
+                      side: const BorderSide(color: Color(0xFF2A2D35)),
                       onPressed: () {
                         setModalState(() {
                           modelController.text = 'openai/gpt-oss-120b';
@@ -198,8 +198,8 @@ Future<void> showGroqApiKeyModal(
                           color: Color(0xFFA1A1AA),
                         ),
                       ),
-                      backgroundColor: const Color(0xFF1C1D24),
-                      side: const BorderSide(color: Color(0xFF27272A)),
+                      backgroundColor: const Color(0xFF1E2128),
+                      side: const BorderSide(color: Color(0xFF2A2D35)),
                       onPressed: () {
                         setModalState(() {
                           modelController.text = 'openai/gpt-oss-20b';
@@ -251,7 +251,7 @@ Future<void> showGroqApiKeyModal(
                           if (ctx.mounted) Navigator.pop(modalContext);
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF10B981),
+                          backgroundColor: const Color(0xFFC6F432),
                           foregroundColor: Colors.black,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(

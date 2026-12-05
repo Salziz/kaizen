@@ -21,7 +21,7 @@ enum DiagramLayer {
 DiagramLayer layerForCategory(String category) {
   final c = category.toLowerCase();
   bool has(List<String> words) => words.any(c.contains);
-  if (has(['hosting', 'mobile builds', 'storefront'])) {
+  if (has(['hosting', 'deploy', 'mobile builds', 'storefront'])) {
     return DiagramLayer.hosting;
   }
   if (has(['ai model', 'vector'])) return DiagramLayer.ai;

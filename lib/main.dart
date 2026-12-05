@@ -7,7 +7,8 @@ import 'controllers/chat_controller.dart';
 import 'services/catalogue_repository.dart';
 import 'screens/chat_screen.dart';
 import 'screens/onboarding_screen.dart';
-import 'screens/projects_screen.dart';
+import 'screens/home_shell.dart';
+import 'theme/kaizen_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,7 +41,7 @@ class KaizenApp extends StatelessWidget {
     } else if (showOnboarding == true) {
       home = OnboardingScreen(controller: controller);
     } else if (showOnboarding == false) {
-      home = ProjectsScreen(controller: controller);
+      home = HomeShell(controller: controller);
     } else {
       home = ChatScreen(controller: controller);
     }
@@ -48,14 +49,7 @@ class KaizenApp extends StatelessWidget {
     return MaterialApp(
       title: 'Kaizen',
       restorationScopeId: 'kaizen_app',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF6366F1),
-          brightness: Brightness.dark,
-        ),
-        scaffoldBackgroundColor: const Color(0xFF090A0F),
-        useMaterial3: true,
-      ),
+      theme: buildKaizenTheme(),
       home: home,
     );
   }

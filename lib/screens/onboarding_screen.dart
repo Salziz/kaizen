@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../controllers/chat_controller.dart';
 import '../widgets/kaizen_logo.dart';
-import 'projects_screen.dart';
+import 'home_shell.dart';
 
 /// Models a tool showcase card on Screen 1 of onboarding.
 class OnboardingToolCard {
@@ -43,8 +43,8 @@ const List<OnboardingToolCard> kHeroTools = [
     category: 'Backend & DB',
     price: '\$25',
     cadence: '/month',
-    accentColor: Color(0xFF34D399),
-    gradientColors: [Color(0xFF0F3B2C), Color(0xFF06241B)],
+    accentColor: Color(0xFFC6F432),
+    gradientColors: [Color(0xFF1F2A0A), Color(0xFF11160A)],
     icon: Icons.storage_rounded,
     highlightFeatures: [
       'Dedicated Postgres instance',
@@ -61,7 +61,7 @@ const List<OnboardingToolCard> kHeroTools = [
     price: '\$20',
     cadence: '/month',
     accentColor: Color(0xFFE2E8F0),
-    gradientColors: [Color(0xFF23252E), Color(0xFF14151B)],
+    gradientColors: [Color(0xFF23262D), Color(0xFF17191F)],
     icon: Icons.change_history_rounded,
     highlightFeatures: [
       'Global Edge Network',
@@ -77,8 +77,8 @@ const List<OnboardingToolCard> kHeroTools = [
     category: 'Observability',
     price: '\$29',
     cadence: '/month',
-    accentColor: Color(0xFFA78BFA),
-    gradientColors: [Color(0xFF2E1B54), Color(0xFF170E2C)],
+    accentColor: Color(0xFFA5B4FC),
+    gradientColors: [Color(0xFF232A4A), Color(0xFF11160A)],
     icon: Icons.crisis_alert_rounded,
     highlightFeatures: [
       'Crash reporting & stack traces',
@@ -127,23 +127,21 @@ const List<Map<String, String>> kProjectStages = [
   {
     'id': 'mvp',
     'title': 'Building MVP',
-    'subtitle': 'Actively coding. Need reliable, fast-to-ship production tools.',
+    'subtitle':
+        'Actively coding. Need reliable, fast-to-ship production tools.',
     'badge': 'In Progress',
   },
   {
     'id': 'scale',
     'title': 'Scaling & Optimization',
-    'subtitle': 'Live in production. Looking to replace bottlenecks & cut bills.',
+    'subtitle':
+        'Live in production. Looking to replace bottlenecks & cut bills.',
     'badge': 'Production',
   },
 ];
 
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({
-    super.key,
-    this.controller,
-    this.onCompleted,
-  });
+  const OnboardingScreen({super.key, this.controller, this.onCompleted});
 
   final ChatController? controller;
   final VoidCallback? onCompleted;
@@ -206,10 +204,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     _sparkleRotationController.stop();
     _pulseController.stop();
     await _preferences.setBool('onboarding_completed', true);
-    await _preferences.setStringList(
-      'user_domains',
-      _selectedDomains.toList(),
-    );
+    await _preferences.setStringList('user_domains', _selectedDomains.toList());
     await _preferences.setString('user_stage', _selectedStage);
 
     if (!mounted) return;
@@ -219,7 +214,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     } else {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
-          builder: (_) => ProjectsScreen(controller: widget.controller),
+          builder: (_) => HomeShell(controller: widget.controller),
         ),
       );
     }
@@ -292,7 +287,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   @override
   Widget build(BuildContext context) {
-    const bgColor = Color(0xFF090A0F);
+    const bgColor = Color(0xFF0B0C0F);
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -364,14 +359,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 return Expanded(
                   child: Container(
                     height: 3.5,
-                    margin: EdgeInsets.only(
-                      right: index < 3 ? 6.0 : 0.0,
-                    ),
+                    margin: EdgeInsets.only(right: index < 3 ? 6.0 : 0.0),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(4),
-                      color: isFilled
-                          ? Colors.white
-                          : const Color(0xFF27272A),
+                      color: isFilled ? Colors.white : const Color(0xFF2A2D35),
                     ),
                   ),
                 );
@@ -450,7 +441,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   height: 8,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(4),
-                    color: isCurrent ? tool.accentColor : const Color(0xFF3F3F46),
+                    color: isCurrent
+                        ? tool.accentColor
+                        : const Color(0xFF3F3F46),
                   ),
                 ),
               );
@@ -476,8 +469,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         child: Stack(
           alignment: Alignment.center,
           children: [
-            for (int i = 0; i < kHeroTools.length; i++)
-              _buildFannedCardItem(i),
+            for (int i = 0; i < kHeroTools.length; i++) _buildFannedCardItem(i),
           ],
         ),
       ),
@@ -492,7 +484,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     final int offsetFromActive = index - _activeHeroCardIndex;
     final double rotation = offsetFromActive * 0.08;
     final double translationX = offsetFromActive * 26.0;
-    final double translationY = (offsetFromActive.abs() * 12.0) - (isActive ? 10.0 : 0.0);
+    final double translationY =
+        (offsetFromActive.abs() * 12.0) - (isActive ? 10.0 : 0.0);
     final double scale = isActive ? 1.0 : 0.91;
 
     return AnimatedPositioned(
@@ -590,7 +583,11 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           color: Colors.white.withValues(alpha: 0.1),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(tool.icon, color: tool.accentColor, size: 22),
+                        child: Icon(
+                          tool.icon,
+                          color: tool.accentColor,
+                          size: 22,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Text(
@@ -719,9 +716,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: const Color(0xFF14151B),
+              color: const Color(0xFF17191F),
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFF27272A)),
+              border: Border.all(color: const Color(0xFF2A2D35)),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.4),
@@ -752,17 +749,21 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                        color: const Color(0xFFC6F432).withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: const Row(
                         children: [
-                          Icon(Icons.verified_rounded, size: 12, color: Color(0xFF10B981)),
+                          Icon(
+                            Icons.verified_rounded,
+                            size: 12,
+                            color: Color(0xFFC6F432),
+                          ),
                           SizedBox(width: 4),
                           Text(
                             'Verified catalogue',
                             style: TextStyle(
-                              color: Color(0xFF10B981),
+                              color: Color(0xFFC6F432),
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                             ),
@@ -802,13 +803,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 const Text(
                   'assumes around 10,000 requests a month (Growth rung)',
                   style: TextStyle(
-                    color: Color(0xFF818CF8),
+                    color: Color(0xFFC6F432),
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Divider(color: Color(0xFF27272A), height: 1),
+                const Divider(color: Color(0xFF2A2D35), height: 1),
                 const SizedBox(height: 14),
                 // Stack items
                 _buildEstimateLine('Supabase Pro', '\$25/mo', 'Backend & DB'),
@@ -824,11 +825,15 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             decoration: BoxDecoration(
               color: const Color(0xFF18181B),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFF27272A)),
+              border: Border.all(color: const Color(0xFF2A2D35)),
             ),
             child: const Row(
               children: [
-                Icon(Icons.lock_clock_rounded, size: 18, color: Color(0xFFA1A1AA)),
+                Icon(
+                  Icons.lock_clock_rounded,
+                  size: 18,
+                  color: Color(0xFFA1A1AA),
+                ),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -861,7 +866,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 height: 6,
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Color(0xFF6366F1),
+                  color: Color(0xFFC6F432),
                 ),
               ),
               const SizedBox(width: 8),
@@ -876,10 +881,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               const SizedBox(width: 6),
               Text(
                 '· $category',
-                style: const TextStyle(
-                  color: Color(0xFF71717A),
-                  fontSize: 12,
-                ),
+                style: const TextStyle(color: Color(0xFF71717A), fontSize: 12),
               ),
             ],
           ),
@@ -971,19 +973,21 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   ),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? const Color(0xFF1E1B4B)
-                        : const Color(0xFF14151B),
+                        ? const Color(0xFF1F2A0A)
+                        : const Color(0xFF17191F),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: isSelected
-                          ? const Color(0xFF818CF8)
-                          : const Color(0xFF27272A),
+                          ? const Color(0xFFC6F432)
+                          : const Color(0xFF2A2D35),
                       width: isSelected ? 1.5 : 1.0,
                     ),
                     boxShadow: isSelected
                         ? [
                             BoxShadow(
-                              color: const Color(0xFF6366F1).withValues(alpha: 0.25),
+                              color: const Color(
+                                0xFFC6F432,
+                              ).withValues(alpha: 0.25),
                               blurRadius: 12,
                               offset: const Offset(0, 4),
                             ),
@@ -1001,9 +1005,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                       Text(
                         domain['label']!,
                         style: TextStyle(
-                          color: isSelected ? Colors.white : const Color(0xFFD4D4D8),
+                          color: isSelected
+                              ? Colors.white
+                              : const Color(0xFFD4D4D8),
                           fontSize: 14,
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                          fontWeight: isSelected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                         ),
                       ),
                       if (isSelected) ...[
@@ -1011,7 +1019,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         const Icon(
                           Icons.check_rounded,
                           size: 16,
-                          color: Color(0xFF818CF8),
+                          color: Color(0xFFC6F432),
                         ),
                       ],
                     ],
@@ -1094,16 +1102,18 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF1E1B4B) : const Color(0xFF14151B),
+          color: isSelected ? const Color(0xFF1F2A0A) : const Color(0xFF17191F),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: isSelected ? const Color(0xFF818CF8) : const Color(0xFF27272A),
+            color: isSelected
+                ? const Color(0xFFC6F432)
+                : const Color(0xFF2A2D35),
             width: isSelected ? 1.6 : 1.0,
           ),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: const Color(0xFF6366F1).withValues(alpha: 0.22),
+                    color: const Color(0xFFC6F432).withValues(alpha: 0.22),
                     blurRadius: 14,
                     offset: const Offset(0, 6),
                   ),
@@ -1122,11 +1132,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: isSelected
-                      ? const Color(0xFF818CF8)
+                      ? const Color(0xFFC6F432)
                       : const Color(0xFF52525B),
                   width: 2,
                 ),
-                color: isSelected ? const Color(0xFF818CF8) : Colors.transparent,
+                color: isSelected
+                    ? const Color(0xFFC6F432)
+                    : Colors.transparent,
               ),
               child: isSelected
                   ? const Icon(Icons.check, size: 13, color: Colors.black)
@@ -1216,7 +1228,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     fontFamily: 'serif',
                     fontStyle: FontStyle.italic,
                     fontWeight: FontWeight.w400,
-                    color: Color(0xFFC7D2FE),
+                    color: Color(0xFFD4D4D8),
                   ),
                 ),
               ],
@@ -1273,7 +1285,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               key: const Key('onboarding_enter_workspace_button'),
               onPressed: _completeOnboarding,
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
+                backgroundColor: const Color(0xFFC6F432),
                 foregroundColor: Colors.black,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -1285,10 +1297,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 children: [
                   Text(
                     'Enter Workspace',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                   ),
                   SizedBox(width: 8),
                   Icon(Icons.arrow_forward_rounded, size: 18),
@@ -1319,7 +1328,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           key: const Key('onboarding_next_button'),
           onPressed: _nextPage,
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.white,
+            backgroundColor: const Color(0xFFC6F432),
             foregroundColor: Colors.black,
             elevation: 0,
             shape: RoundedRectangleBorder(
@@ -1359,9 +1368,9 @@ class _OrbitalRingPainter extends CustomPainter {
     final paint = Paint()
       ..shader = const SweepGradient(
         colors: [
-          Color(0x00818CF8),
-          Color(0xFF6366F1),
-          Color(0xFFA78BFA),
+          Color(0x00C6F432),
+          Color(0xFFC6F432),
+          Color(0xFFA5B4FC),
           Color(0xFFF472B6),
           Color(0x00F472B6),
         ],
@@ -1399,17 +1408,13 @@ class _SparkleStarPainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [
-          Colors.white,
-          Color(0xFFE0E7FF),
-          Color(0xFFA78BFA),
-        ],
+        colors: [Colors.white, Color(0xFFF4F4F5), Color(0xFFA5B4FC)],
       ).createShader(Rect.fromLTWH(0, 0, w, h))
       ..style = PaintingStyle.fill;
 
     // Subtle glow
     final glowPaint = Paint()
-      ..color = const Color(0xFF818CF8).withValues(alpha: 0.45)
+      ..color = const Color(0xFFC6F432).withValues(alpha: 0.45)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
 
     canvas.drawPath(path, glowPaint);

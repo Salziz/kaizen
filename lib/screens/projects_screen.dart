@@ -12,10 +12,7 @@ import 'chat_screen.dart';
 import 'onboarding_screen.dart';
 
 class ProjectsScreen extends StatefulWidget {
-  const ProjectsScreen({
-    super.key,
-    this.controller,
-  });
+  const ProjectsScreen({super.key, this.controller});
 
   final ChatController? controller;
 
@@ -43,7 +40,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     if (mounted) {
       setState(() {
         _hasGroqKey =
-            (savedKey != null && savedKey.trim().isNotEmpty) || envKey.isNotEmpty;
+            (savedKey != null && savedKey.trim().isNotEmpty) ||
+            envKey.isNotEmpty;
       });
     }
   }
@@ -66,7 +64,10 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     }
 
     final samples = ProjectItem.sampleProjects();
-    await _preferences.setString('saved_projects', ProjectItem.encodeList(samples));
+    await _preferences.setString(
+      'saved_projects',
+      ProjectItem.encodeList(samples),
+    );
     if (mounted) {
       setState(() {
         _projects = samples;
@@ -76,19 +77,20 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   }
 
   Future<void> _saveProjects() async {
-    await _preferences.setString('saved_projects', ProjectItem.encodeList(_projects));
+    await _preferences.setString(
+      'saved_projects',
+      ProjectItem.encodeList(_projects),
+    );
   }
 
   void _openProject(ProjectItem project) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ChatScreen(
-          project: project,
-        ),
-      ),
-    ).then((_) {
-      if (mounted) _loadProjects();
-    });
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute<void>(builder: (_) => ChatScreen(project: project)),
+        )
+        .then((_) {
+          if (mounted) _loadProjects();
+        });
   }
 
   void _showNewProjectModal() {
@@ -99,7 +101,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF14151B),
+      backgroundColor: const Color(0xFF17191F),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -153,18 +155,18 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       hintText: 'e.g. Apex Studio, Pulse Agent',
                       hintStyle: const TextStyle(color: Color(0xFF52525B)),
                       filled: true,
-                      fillColor: const Color(0xFF1C1D24),
+                      fillColor: const Color(0xFF1E2128),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 14,
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: Color(0xFF27272A)),
+                        borderSide: const BorderSide(color: Color(0xFF2A2D35)),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: Color(0xFF818CF8)),
+                        borderSide: const BorderSide(color: Color(0xFFC6F432)),
                       ),
                     ),
                   ),
@@ -182,35 +184,42 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: [
-                      'AI & LLM Agent',
-                      'Mobile App',
-                      'B2B SaaS',
-                      'E-Commerce',
-                      'DevTools',
-                    ].map((d) {
-                      final isSelected = selectedDomain == d;
-                      return ChoiceChip(
-                        label: Text(d),
-                        selected: isSelected,
-                        onSelected: (val) {
-                          if (val) setModalState(() => selectedDomain = d);
-                        },
-                        selectedColor: const Color(0xFF6366F1),
-                        backgroundColor: const Color(0xFF1C1D24),
-                        labelStyle: TextStyle(
-                          color: isSelected ? Colors.white : const Color(0xFFA1A1AA),
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                          fontSize: 12,
-                        ),
-                        side: BorderSide(
-                          color: isSelected ? const Color(0xFF818CF8) : const Color(0xFF27272A),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      );
-                    }).toList(),
+                    children:
+                        [
+                          'AI & LLM Agent',
+                          'Mobile App',
+                          'B2B SaaS',
+                          'E-Commerce',
+                          'DevTools',
+                        ].map((d) {
+                          final isSelected = selectedDomain == d;
+                          return ChoiceChip(
+                            label: Text(d),
+                            selected: isSelected,
+                            onSelected: (val) {
+                              if (val) setModalState(() => selectedDomain = d);
+                            },
+                            selectedColor: const Color(0xFFC6F432),
+                            backgroundColor: const Color(0xFF1E2128),
+                            labelStyle: TextStyle(
+                              color: isSelected
+                                  ? const Color(0xFF0B0C0F)
+                                  : const Color(0xFFA1A1AA),
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              fontSize: 12,
+                            ),
+                            side: BorderSide(
+                              color: isSelected
+                                  ? const Color(0xFFC6F432)
+                                  : const Color(0xFF2A2D35),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          );
+                        }).toList(),
                   ),
                   const SizedBox(height: 24),
                   SizedBox(
@@ -225,7 +234,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                         final newProj = ProjectItem(
                           id: 'proj-${const Uuid().v4().substring(0, 8)}',
                           title: title,
-                          description: 'Architecting stack for $selectedDomain.',
+                          description:
+                              'Architecting stack for $selectedDomain.',
                           domain: selectedDomain,
                           stage: selectedStage,
                           tools: ['Evaluating tools...'],
@@ -241,7 +251,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                         _openProject(newProj);
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
+                        backgroundColor: const Color(0xFFC6F432),
                         foregroundColor: Colors.black,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(25),
@@ -285,21 +295,24 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const bgColor = Color(0xFF090A0F);
+    const bgColor = Color(0xFF0B0C0F);
 
     final filteredProjects = _selectedFilter == 'All'
         ? _projects
         : _projects
-            .where((p) =>
-                p.domain.toLowerCase().contains(_selectedFilter.toLowerCase()))
-            .toList();
+              .where(
+                (p) => p.domain.toLowerCase().contains(
+                  _selectedFilter.toLowerCase(),
+                ),
+              )
+              .toList();
 
     return Scaffold(
       backgroundColor: bgColor,
       body: SafeArea(
         child: _isLoading
             ? const Center(
-                child: CircularProgressIndicator(color: Color(0xFF818CF8)),
+                child: CircularProgressIndicator(color: Color(0xFFC6F432)),
               )
             : CustomScrollView(
                 slivers: [
@@ -330,7 +343,10 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                         child: Center(
                           child: Text(
                             'No projects in this category.',
-                            style: TextStyle(color: Color(0xFF71717A), fontSize: 14),
+                            style: TextStyle(
+                              color: Color(0xFF71717A),
+                              fontSize: 14,
+                            ),
                           ),
                         ),
                       ),
@@ -339,13 +355,10 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     SliverPadding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       sliver: SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final project = filteredProjects[index];
-                            return _buildProjectCard(project);
-                          },
-                          childCount: filteredProjects.length,
-                        ),
+                        delegate: SliverChildBuilderDelegate((context, index) {
+                          final project = filteredProjects[index];
+                          return _buildProjectCard(project);
+                        }, childCount: filteredProjects.length),
                       ),
                     ),
                   const SliverToBoxAdapter(child: SizedBox(height: 32)),
@@ -372,20 +385,27 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           children: [
             // API Key / Live Groq mode trigger
             Tooltip(
-              message: _hasGroqKey ? 'Groq Live Mode (Active)' : 'Configure Groq API Key',
+              message: _hasGroqKey
+                  ? 'Groq Live Mode (Active)'
+                  : 'Configure Groq API Key',
               child: InkWell(
                 key: const Key('api_key_settings_button'),
                 onTap: _showApiKeyModal,
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: _hasGroqKey
-                        ? const Color(0xFF10B981).withValues(alpha: 0.12)
-                        : const Color(0xFF14151B),
+                        ? const Color(0xFFC6F432).withValues(alpha: 0.12)
+                        : const Color(0xFF17191F),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: _hasGroqKey ? const Color(0xFF10B981) : const Color(0xFF27272A),
+                      color: _hasGroqKey
+                          ? const Color(0xFFC6F432)
+                          : const Color(0xFF2A2D35),
                     ),
                   ),
                   child: Row(
@@ -394,7 +414,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       Icon(
                         _hasGroqKey ? Icons.bolt_rounded : Icons.key_outlined,
                         size: 13,
-                        color: _hasGroqKey ? const Color(0xFF10B981) : const Color(0xFFA1A1AA),
+                        color: _hasGroqKey
+                            ? const Color(0xFFC6F432)
+                            : const Color(0xFFA1A1AA),
                       ),
                       const SizedBox(width: 5),
                       Text(
@@ -402,7 +424,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: _hasGroqKey ? const Color(0xFF10B981) : const Color(0xFFA1A1AA),
+                          color: _hasGroqKey
+                              ? const Color(0xFFC6F432)
+                              : const Color(0xFFA1A1AA),
                         ),
                       ),
                     ],
@@ -419,16 +443,23 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 onTap: _replayOnboarding,
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF14151B),
+                    color: const Color(0xFF17191F),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFF27272A)),
+                    border: Border.all(color: const Color(0xFF2A2D35)),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.refresh_rounded, size: 13, color: Color(0xFFA1A1AA)),
+                      Icon(
+                        Icons.refresh_rounded,
+                        size: 13,
+                        color: Color(0xFFA1A1AA),
+                      ),
                       SizedBox(width: 5),
                       Text(
                         'Demo',
@@ -486,18 +517,32 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF14151B),
+        color: const Color(0xFF17191F),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF27272A)),
+        border: Border.all(color: const Color(0xFF2A2D35)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          Expanded(child: _buildStatItem('WORKSPACES', '${_projects.length}', const Color(0xFF818CF8))),
-          Container(height: 24, width: 1, color: const Color(0xFF27272A)),
-          Expanded(child: _buildStatItem('EST. BURN', '~\$208/mo', Colors.white)),
-          Container(height: 24, width: 1, color: const Color(0xFF27272A)),
-          Expanded(child: _buildStatItem('CATALOGUE', 'Verified', const Color(0xFF10B981))),
+          Expanded(
+            child: _buildStatItem(
+              'WORKSPACES',
+              '${_projects.length}',
+              const Color(0xFFC6F432),
+            ),
+          ),
+          Container(height: 24, width: 1, color: const Color(0xFF2A2D35)),
+          Expanded(
+            child: _buildStatItem('EST. BURN', '~\$208/mo', Colors.white),
+          ),
+          Container(height: 24, width: 1, color: const Color(0xFF2A2D35)),
+          Expanded(
+            child: _buildStatItem(
+              'CATALOGUE',
+              'Verified',
+              const Color(0xFFC6F432),
+            ),
+          ),
         ],
       ),
     );
@@ -539,15 +584,15 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: const Color(0xFF181822),
+          color: const Color(0xFF17191F),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: const Color(0xFF6366F1).withValues(alpha: 0.6),
+            color: const Color(0xFFC6F432).withValues(alpha: 0.6),
             width: 1.4,
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF6366F1).withValues(alpha: 0.15),
+              color: const Color(0xFFC6F432).withValues(alpha: 0.15),
               blurRadius: 16,
               offset: const Offset(0, 4),
             ),
@@ -559,10 +604,14 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: const Color(0xFF6366F1),
+                color: const Color(0xFFC6F432),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.add_rounded, color: Colors.white, size: 24),
+              child: const Icon(
+                Icons.add_rounded,
+                color: Color(0xFF0B0C0F),
+                size: 24,
+              ),
             ),
             const SizedBox(width: 14),
             const Expanded(
@@ -580,10 +629,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   SizedBox(height: 3),
                   Text(
                     'Scope tools, calculate upfront burn & trade-offs',
-                    style: TextStyle(
-                      color: Color(0xFFA1A1AA),
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: Color(0xFFA1A1AA), fontSize: 12),
                   ),
                 ],
               ),
@@ -615,12 +661,15 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               key: Key('filter_tab_$f'),
               onTap: () => setState(() => _selectedFilter = f),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
-                  color: isSelected ? Colors.white : const Color(0xFF14151B),
+                  color: isSelected ? Colors.white : const Color(0xFF17191F),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: isSelected ? Colors.white : const Color(0xFF27272A),
+                    color: isSelected ? Colors.white : const Color(0xFF2A2D35),
                   ),
                 ),
                 child: Text(
@@ -643,9 +692,11 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   // Project Card
   // ---------------------------------------------------------------------------
   Widget _buildProjectCard(ProjectItem project) {
-    Color statusColor = const Color(0xFF818CF8);
-    if (project.status == 'Architecture Ready') statusColor = const Color(0xFF10B981);
-    if (project.status == 'In Production') statusColor = const Color(0xFF38BDF8);
+    Color statusColor = const Color(0xFFC6F432);
+    if (project.status == 'Architecture Ready')
+      statusColor = const Color(0xFFC6F432);
+    if (project.status == 'In Production')
+      statusColor = const Color(0xFF38BDF8);
 
     return Dismissible(
       key: Key('project_dismissible_${project.id}'),
@@ -673,8 +724,11 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               ),
             ),
             SizedBox(width: 6),
-            Icon(Icons.delete_outline_rounded,
-                color: Color(0xFFEF4444), size: 20),
+            Icon(
+              Icons.delete_outline_rounded,
+              color: Color(0xFFEF4444),
+              size: 20,
+            ),
           ],
         ),
       ),
@@ -689,14 +743,14 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: const Color(0xFF1C1D24),
+            backgroundColor: const Color(0xFF1E2128),
             content: Text(
               'Deleted "${removedProject.title}"',
               style: const TextStyle(color: Colors.white, fontSize: 13),
             ),
             action: SnackBarAction(
               label: 'Undo',
-              textColor: const Color(0xFF818CF8),
+              textColor: const Color(0xFFC6F432),
               onPressed: () {
                 setState(() {
                   _projects.insert(removedIndex, removedProject);
@@ -710,171 +764,174 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFF14151B),
+          color: const Color(0xFF17191F),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFF27272A)),
+          border: Border.all(color: const Color(0xFF2A2D35)),
         ),
         child: Material(
           color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: () => _openProject(project),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Top row: domain & status
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        project.domain.toUpperCase(),
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFF71717A),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.1,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => _openProject(project),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Top row: domain & status
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          project.domain.toUpperCase(),
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFF71717A),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.1,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(6),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: statusColor,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              project.status,
+                              style: TextStyle(
+                                color: statusColor,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  // Title
+                  Text(
+                    project.title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  // Description
+                  Text(
+                    project.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFFA1A1AA),
+                      fontSize: 13,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  // Tools stack pills
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: project.tools.map((tool) {
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1E2128),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: const Color(0xFF2A2D35)),
+                        ),
+                        child: Text(
+                          tool,
+                          style: const TextStyle(
+                            color: Color(0xFFD4D4D8),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 14),
+                  const Divider(color: Color(0xFF2A2D35), height: 1),
+                  const SizedBox(height: 12),
+                  // Bottom row: cost & relative time
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
                         children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: statusColor,
+                          const Text(
+                            'Est. burn: ',
+                            style: TextStyle(
+                              color: Color(0xFF71717A),
+                              fontSize: 12,
                             ),
                           ),
-                          const SizedBox(width: 5),
                           Text(
-                            project.status,
-                            style: TextStyle(
-                              color: statusColor,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
+                            '${project.estimatedMonthlyCost}/mo',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                // Title
-                Text(
-                  project.title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                // Description
-                Text(
-                  project.description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFFA1A1AA),
-                    fontSize: 13,
-                    height: 1.35,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                // Tools stack pills
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: project.tools.map((tool) {
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1F2029),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFF2E303E)),
-                      ),
-                      child: Text(
-                        tool,
-                        style: const TextStyle(
-                          color: Color(0xFFD4D4D8),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 14),
-                const Divider(color: Color(0xFF27272A), height: 1),
-                const SizedBox(height: 12),
-                // Bottom row: cost & relative time
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        const Text(
-                          'Est. burn: ',
-                          style: TextStyle(
+                      Row(
+                        children: [
+                          Text(
+                            _formatTime(project.updatedAt),
+                            style: const TextStyle(
+                              color: Color(0xFF71717A),
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 11,
                             color: Color(0xFF71717A),
-                            fontSize: 12,
                           ),
-                        ),
-                        Text(
-                          '${project.estimatedMonthlyCost}/mo',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        Text(
-                          _formatTime(project.updatedAt),
-                          style: const TextStyle(
-                            color: Color(0xFF71717A),
-                            fontSize: 11,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          size: 11,
-                          color: Color(0xFF71717A),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   String _formatTime(DateTime date) {
     final diff = DateTime.now().difference(date);

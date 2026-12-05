@@ -109,7 +109,9 @@ class _ChatScreenState extends State<ChatScreen>
         if (index != -1) {
           list[index] = updated;
           await _preferences.setString(
-              'saved_projects', ProjectItem.encodeList(list));
+            'saved_projects',
+            ProjectItem.encodeList(list),
+          );
         }
       }
     } catch (_) {}
@@ -139,16 +141,14 @@ class _ChatScreenState extends State<ChatScreen>
             'platform',
             'tool',
             'system',
-            'stack'
+            'stack',
           ].contains(l);
     }).toList();
     if (words.length >= 2) {
-      String cap(String s) =>
-          s[0].toUpperCase() + s.substring(1).toLowerCase();
+      String cap(String s) => s[0].toUpperCase() + s.substring(1).toLowerCase();
       return '${cap(words[0])} ${cap(words[1])}';
     } else if (words.isNotEmpty) {
-      String cap(String s) =>
-          s[0].toUpperCase() + s.substring(1).toLowerCase();
+      String cap(String s) => s[0].toUpperCase() + s.substring(1).toLowerCase();
       return '${cap(words[0])} Hub';
     }
     return 'App Workspace';
@@ -156,22 +156,24 @@ class _ChatScreenState extends State<ChatScreen>
 
   void _showEditTitleDialog() {
     final controller = TextEditingController(
-        text: _currentProject?.title ?? widget.projectTitle);
+      text: _currentProject?.title ?? widget.projectTitle,
+    );
     showDialog<void>(
       context: context,
       builder: (dialogCtx) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF14151B),
+          backgroundColor: const Color(0xFF17191F),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFF27272A)),
+            side: const BorderSide(color: Color(0xFF2A2D35)),
           ),
           title: const Text(
             'Rename Project',
             style: TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w700),
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           content: TextField(
             controller: controller,
@@ -181,37 +183,43 @@ class _ChatScreenState extends State<ChatScreen>
               hintText: 'Project Name',
               hintStyle: const TextStyle(color: Color(0xFF71717A)),
               filled: true,
-              fillColor: const Color(0xFF1C1D24),
+              fillColor: const Color(0xFF1E2128),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFF27272A)),
+                borderSide: const BorderSide(color: Color(0xFF2A2D35)),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFF818CF8)),
+                borderSide: const BorderSide(color: Color(0xFFC6F432)),
               ),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogCtx),
-              child: const Text('Cancel',
-                  style: TextStyle(color: Color(0xFFA1A1AA))),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: Color(0xFFA1A1AA)),
+              ),
             ),
             ElevatedButton(
               onPressed: () {
                 final newName = controller.text.trim();
                 if (newName.isNotEmpty && _currentProject != null) {
-                  unawaited(_persistProjectUpdate(
-                      _currentProject!.copyWith(title: newName)));
+                  unawaited(
+                    _persistProjectUpdate(
+                      _currentProject!.copyWith(title: newName),
+                    ),
+                  );
                 }
                 Navigator.pop(dialogCtx);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF818CF8),
+                backgroundColor: const Color(0xFFC6F432),
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               child: const Text('Save'),
             ),
@@ -252,7 +260,10 @@ class _ChatScreenState extends State<ChatScreen>
   }
 
   void _seedProjectConversation(ProjectItem project) {
-    final (String userPrompt, ShortlistResult shortlist) = switch (project.title) {
+    final (
+      String userPrompt,
+      ShortlistResult shortlist,
+    ) = switch (project.title) {
       'Pulse AI' => (
         'Building an autonomous research agent for finance analysts. It needs Python/Dart execution, long-term memory with pgvector, error monitoring, and workflow scheduling. Hard budget of \$100/mo.',
         const ShortlistResult(
@@ -271,8 +282,7 @@ class _ChatScreenState extends State<ChatScreen>
               category: 'Database & Vector',
               rationale:
                   'Postgres with pgvector extension for long-term agent memory and retrieval.',
-              tradeoff:
-                  'Requires SQL knowledge and index tuning.',
+              tradeoff: 'Requires SQL knowledge and index tuning.',
               budgetAssessment:
                   'Fits within your hard cap of USD 100 (Starter free, Pro \$25/mo).',
             ),
@@ -281,8 +291,7 @@ class _ChatScreenState extends State<ChatScreen>
               category: 'Monitoring',
               rationale:
                   'Captures runtime exceptions and execution traces in agent jobs.',
-              tradeoff:
-                  'Event quota limits on high-frequency loops.',
+              tradeoff: 'Event quota limits on high-frequency loops.',
               budgetAssessment:
                   'Fits within your hard cap (Developer free tier, Team \$29/mo).',
             ),
@@ -291,8 +300,7 @@ class _ChatScreenState extends State<ChatScreen>
               category: 'Background Jobs',
               rationale:
                   'Serverless background jobs with long timeouts for financial report generation.',
-              tradeoff:
-                  'Higher rung costs at scale.',
+              tradeoff: 'Higher rung costs at scale.',
               budgetAssessment:
                   'Fits within your hard cap (Free hobby tier, Pro \$50/mo).',
             ),
@@ -317,8 +325,7 @@ class _ChatScreenState extends State<ChatScreen>
               category: 'Backend & Sync',
               rationale:
                   'Managed Postgres, instant real-time websockets, and built-in auth.',
-              tradeoff:
-                  'Connection pooling limits on lower tiers.',
+              tradeoff: 'Connection pooling limits on lower tiers.',
               budgetAssessment:
                   'Fits within your hard cap of USD 50 (Pro \$25/mo).',
             ),
@@ -327,8 +334,7 @@ class _ChatScreenState extends State<ChatScreen>
               category: 'Crash Reporting',
               rationale:
                   'Real-time crash reporting and ANR tracking across iOS and Android.',
-              tradeoff:
-                  'Sampling configuration needed for high traffic.',
+              tradeoff: 'Sampling configuration needed for high traffic.',
               budgetAssessment:
                   'Fits within your hard cap (Developer free tier, Team \$29/mo).',
             ),
@@ -353,8 +359,7 @@ class _ChatScreenState extends State<ChatScreen>
               category: 'Ecommerce Platform',
               rationale:
                   'Hosted storefront engine with headless Storefront API for Flutter.',
-              tradeoff:
-                  'Monthly platform subscription.',
+              tradeoff: 'Monthly platform subscription.',
               budgetAssessment:
                   'Fits within your hard cap (Basic plan \$39/mo).',
             ),
@@ -363,8 +368,7 @@ class _ChatScreenState extends State<ChatScreen>
               category: 'Payments',
               rationale:
                   'Apple Pay, Google Pay, and international card checkout processing.',
-              tradeoff:
-                  'Transaction percentage and flat fees.',
+              tradeoff: 'Transaction percentage and flat fees.',
               budgetAssessment:
                   'Transaction-based fees. Base fee is \$0.30/txn + 2.9%.',
             ),
@@ -373,8 +377,7 @@ class _ChatScreenState extends State<ChatScreen>
               category: 'Performance',
               rationale:
                   'Monitors checkout latency and mobile cart abandonment errors.',
-              tradeoff:
-                  'Transaction tracing quota.',
+              tradeoff: 'Transaction tracing quota.',
               budgetAssessment:
                   'Fits within your hard cap (Free tier or Team \$29/mo).',
             ),
@@ -392,7 +395,8 @@ class _ChatScreenState extends State<ChatScreen>
               name: toolName,
               category: 'Infrastructure',
               rationale: 'Primary component selected for ${project.title}.',
-              tradeoff: 'Consider operational requirements as user volume grows.',
+              tradeoff:
+                  'Consider operational requirements as user volume grows.',
               budgetAssessment: 'Evaluating pricing against usage rungs.',
             );
           }).toList(),
@@ -477,8 +481,9 @@ class _ChatScreenState extends State<ChatScreen>
           (_currentProject!.title.startsWith('Untitled') ||
               _currentProject!.title.startsWith('New project'))) {
         final autoTitle = _deriveShortTitle(text);
-        unawaited(_persistProjectUpdate(
-            _currentProject!.copyWith(title: autoTitle)));
+        unawaited(
+          _persistProjectUpdate(_currentProject!.copyWith(title: autoTitle)),
+        );
       }
 
       await _controller.sendMessage(text);
@@ -493,13 +498,18 @@ class _ChatScreenState extends State<ChatScreen>
         final lastMsg = _controller.messages.last;
         if (lastMsg.shortlist != null &&
             lastMsg.shortlist!.recommendations.isNotEmpty) {
-          final recommendedTools =
-              lastMsg.shortlist!.recommendations.map((r) => r.name).toList();
-          unawaited(_persistProjectUpdate(_currentProject!.copyWith(
-            tools: recommendedTools,
-            status: 'Architecture Ready',
-            updatedAt: DateTime.now(),
-          )));
+          final recommendedTools = lastMsg.shortlist!.recommendations
+              .map((r) => r.name)
+              .toList();
+          unawaited(
+            _persistProjectUpdate(
+              _currentProject!.copyWith(
+                tools: recommendedTools,
+                status: 'Architecture Ready',
+                updatedAt: DateTime.now(),
+              ),
+            ),
+          );
         }
       }
     } finally {
@@ -668,14 +678,14 @@ class _ChatScreenState extends State<ChatScreen>
     return ChangeNotifierProvider.value(
       value: _controller,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0A0A0C),
+        backgroundColor: const Color(0xFF0B0C0F),
         appBar: AppBar(
-          backgroundColor: const Color(0xFF0A0A0C),
+          backgroundColor: const Color(0xFF0B0C0F),
           elevation: 0,
           iconTheme: const IconThemeData(color: Color(0xFFA1A1AA)),
           bottom: const PreferredSize(
             preferredSize: Size.fromHeight(1),
-            child: Divider(height: 1, color: Color(0xFF27272A)),
+            child: Divider(height: 1, color: Color(0xFF2A2D35)),
           ),
           title: InkWell(
             key: const Key('chat_title_button'),
@@ -701,14 +711,19 @@ class _ChatScreenState extends State<ChatScreen>
                         ),
                       ),
                       const SizedBox(width: 5),
-                      const Icon(Icons.edit_outlined,
-                          size: 13, color: Color(0xFF71717A)),
+                      const Icon(
+                        Icons.edit_outlined,
+                        size: 13,
+                        color: Color(0xFF71717A),
+                      ),
                     ],
                   ),
                   Text(
                     'Last reply: ${_controller.lastRoundTripMs == null ? '—' : '${(_controller.lastRoundTripMs! / 1000).toStringAsFixed(1)}s'}',
                     style: const TextStyle(
-                        fontSize: 11, color: Color(0xFFA1A1AA)),
+                      fontSize: 11,
+                      color: Color(0xFFA1A1AA),
+                    ),
                   ),
                 ],
               ),
@@ -724,12 +739,14 @@ class _ChatScreenState extends State<ChatScreen>
                 icon: Icon(
                   _hasGroqKey ? Icons.bolt_rounded : Icons.key_outlined,
                   color: _hasGroqKey
-                      ? const Color(0xFF10B981)
+                      ? const Color(0xFFC6F432)
                       : const Color(0xFFA1A1AA),
                 ),
                 onPressed: () async {
-                  await showGroqApiKeyModal(context,
-                      onKeyChanged: _checkGroqKeyStatus);
+                  await showGroqApiKeyModal(
+                    context,
+                    onKeyChanged: _checkGroqKeyStatus,
+                  );
                 },
               ),
             ),
@@ -849,10 +866,10 @@ class _ChatScreenState extends State<ChatScreen>
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF14151B),
+                    color: const Color(0xFF17191F),
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
-                      color: over ? Colors.red : const Color(0xFF27272A),
+                      color: over ? Colors.red : const Color(0xFF2A2D35),
                     ),
                   ),
                   child: Scrollbar(
@@ -927,7 +944,10 @@ class _EmptyState extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
                   lifecycleMessage!,
-                  style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 12),
+                  style: const TextStyle(
+                    color: Color(0xFFA1A1AA),
+                    fontSize: 12,
+                  ),
                 ),
               ),
             const Text(
@@ -991,24 +1011,25 @@ class _UserBubble extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: failed
                       ? const Color(0xFF2D1515)
-                      : const Color(0xFF0F6B5C),
+                      : const Color(0xFFC6F432),
                   border: failed
                       ? Border.all(color: Colors.red.shade700)
-                      : Border.all(
-                          color:
-                              const Color(0xFF10B981).withValues(alpha: 0.3)),
+                      : null,
                   borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(16),
-                    topRight: Radius.circular(16),
-                    bottomLeft: Radius.circular(16),
+                    topLeft: Radius.circular(18),
+                    topRight: Radius.circular(18),
+                    bottomLeft: Radius.circular(18),
                     bottomRight: Radius.circular(4),
                   ),
                 ),
                 child: Text(
                   message.text,
                   style: TextStyle(
-                    color: failed ? const Color(0xFFFCA5A5) : Colors.white,
-                    fontSize: 14.5,
+                    color: failed
+                        ? const Color(0xFFFCA5A5)
+                        : const Color(0xFF0B0C0F),
+                    fontSize: 15,
+                    height: 1.35,
                   ),
                 ),
               ),
@@ -1058,9 +1079,9 @@ class _AssistantBlock extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 6),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: const Color(0xFF14151B),
+          color: const Color(0xFF17191F),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF27272A)),
+          border: Border.all(color: const Color(0xFF2A2D35)),
         ),
         child: ShortlistEstimateWidget(
           shortlist: message.shortlist!,
@@ -1075,9 +1096,9 @@ class _AssistantBlock extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF14151B),
+        color: const Color(0xFF17191F),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF27272A)),
+        border: Border.all(color: const Color(0xFF2A2D35)),
       ),
       child: Text(
         message.text,
@@ -1101,8 +1122,10 @@ class _ReplyDots extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('•••',
-                style: TextStyle(color: Color(0xFFA1A1AA), fontSize: 16)),
+            const Text(
+              '•••',
+              style: TextStyle(color: Color(0xFFA1A1AA), fontSize: 16),
+            ),
             if (overdue)
               const Text(
                 'Still working on it...',
@@ -1136,7 +1159,11 @@ class _OfflineModeNotice extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.wifi_off_rounded, size: 16, color: Color(0xFFFBBF24)),
+          const Icon(
+            Icons.wifi_off_rounded,
+            size: 16,
+            color: Color(0xFFFBBF24),
+          ),
           const SizedBox(width: 8),
           const Expanded(
             child: Text(
@@ -1144,10 +1171,7 @@ class _OfflineModeNotice extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: Color(0xFFFDE68A)),
             ),
           ),
-          TextButton(
-            onPressed: onAddKey,
-            child: const Text('Add key'),
-          ),
+          TextButton(onPressed: onAddKey, child: const Text('Add key')),
         ],
       ),
     );
@@ -1180,12 +1204,13 @@ class _MicButton extends StatelessWidget {
           style: IconButton.styleFrom(
             shape: const CircleBorder(),
             padding: EdgeInsets.zero,
-            backgroundColor:
-                listening ? const Color(0xFFEF4444) : const Color(0xFF1C1D24),
+            backgroundColor: listening
+                ? const Color(0xFFEF4444)
+                : const Color(0xFF1E2128),
             side: BorderSide(
               color: listening
                   ? const Color(0xFFEF4444)
-                  : const Color(0xFF27272A),
+                  : const Color(0xFF2A2D35),
             ),
           ),
           icon: Icon(
@@ -1216,8 +1241,8 @@ class _SendButton extends StatelessWidget {
           shape: const CircleBorder(),
           padding: EdgeInsets.zero,
           backgroundColor: enabled
-              ? const Color(0xFF10B981)
-              : const Color(0xFF27272A),
+              ? const Color(0xFFC6F432)
+              : const Color(0xFF2A2D35),
         ),
         child: Icon(
           Icons.arrow_upward,
@@ -1269,7 +1294,7 @@ class _NewReplyPill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: const Color(0xFF10B981),
+          color: const Color(0xFFC6F432),
           borderRadius: BorderRadius.circular(20),
         ),
         child: const Text(

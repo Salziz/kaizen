@@ -6,7 +6,12 @@ import '../services/ai_model_prices.dart';
 import '../services/catalogue_repository.dart';
 import '../services/project_estimate.dart';
 import '../services/shortlist_generator.dart';
+import '../services/stack_diagram.dart';
 import '../services/stack_summary.dart';
+import '../services/subscription_tracker.dart';
+import '../screens/stack_diagram_screen.dart';
+import '../theme/kaizen_theme.dart';
+import 'k_widgets.dart';
 
 /// Hands a finished stack summary to the platform share sheet. Injected so
 /// widget tests can capture the text without a real share sheet.
@@ -34,7 +39,11 @@ class ShortlistEstimateWidget extends StatefulWidget {
     this.projectTitle = 'My project',
     this.onShareSummary,
     this.loadAiModels,
+    this.subscriptionStore,
   });
+
+  /// Where "Track these tools" saves. Defaults to the device store.
+  final SubscriptionStore? subscriptionStore;
 
   final ShortlistResult shortlist;
 
@@ -59,6 +68,7 @@ class ShortlistEstimateWidget extends StatefulWidget {
 class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
   // AC05: Starts empty so no estimate is displayed until the user chooses tools.
   final Set<String> _markedTools = <String>{};
+  final Set<String> _expandedTools = <String>{};
   UsageLevel _selectedLevel = UsageLevel.growth;
   final TextEditingController _salesController = TextEditingController();
   final TextEditingController _averageSaleController = TextEditingController();
@@ -142,40 +152,33 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
           Text(
             budgetAcknowledgment,
             style: const TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFFFAFAFA),
+              fontSize: 13,
+              height: 1.4,
+              color: KColors.muted,
             ),
           ),
           const SizedBox(height: 12),
         ],
-        const Text(
-          'Recommended shortlist',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF10B981),
-          ),
-        ),
+        Text('Recommended shortlist', style: kDisplay.copyWith(fontSize: 18)),
         if (widget.shortlist.pickedBy != null) ...[
-          const SizedBox(height: 2),
-          Text(
+          const SizedBox(height: 6),
+          KPill(
             widget.shortlist.pickedBy == 'AI'
                 ? 'Picked by AI for your prompt'
                 : 'Picked by ${widget.shortlist.pickedBy}',
             key: const Key('picked_by_label'),
-            style: TextStyle(
-              fontSize: 11,
-              color: widget.shortlist.pickedBy == 'AI'
-                  ? const Color(0xFF34D399)
-                  : const Color(0xFFFBBF24),
-            ),
+            background: widget.shortlist.pickedBy == 'AI'
+                ? KColors.accent
+                : KColors.warningBg,
+            foreground: widget.shortlist.pickedBy == 'AI'
+                ? KColors.onAccent
+                : KColors.warningFg,
           ),
         ],
-        const SizedBox(height: 4),
+        const SizedBox(height: 8),
         const Text(
-          'Mark tools to include or exclude them from your project estimate:',
-          style: TextStyle(fontSize: 12.5, color: Color(0xFFA1A1AA)),
+          'Tick the tools you want to see the cost:',
+          style: TextStyle(fontSize: 13, color: KColors.muted),
         ),
         const SizedBox(height: 10),
         ...recommendations.map((tool) => _buildToolTile(tool)),
@@ -189,77 +192,85 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
     final isMarked = _markedTools.contains(tool.name);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1D24),
-        borderRadius: BorderRadius.circular(10),
+        color: KColors.surface,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isMarked ? const Color(0xFF10B981) : const Color(0xFF27272A),
+          color: isMarked ? KColors.accent : KColors.border,
           width: isMarked ? 1.5 : 1.0,
         ),
       ),
       child: InkWell(
         key: Key('tool_tile_${tool.name}'),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(16),
         onTap: () => _toggleTool(tool.name),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Checkbox(
-                key: Key('tool_checkbox_${tool.name}'),
-                value: isMarked,
-                activeColor: const Color(0xFF10B981),
-                checkColor: Colors.black,
-                side: const BorderSide(color: Color(0xFF71717A)),
-                onChanged: (_) => _toggleTool(tool.name),
+              CategoryBadge(
+                category: tool.category.isNotEmpty
+                    ? tool.category
+                    : (_catalogue[tool.name]?.category ?? ''),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Text(
-                          tool.name,
-                          style: const TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0x2610B981),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            tool.category,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF34D399),
-                            ),
-                          ),
-                        ),
-                      ],
+                    Text(
+                      tool.name,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: KColors.text,
+                      ),
                     ),
-                    const SizedBox(height: 4),
+                    if (tool.category.isNotEmpty)
+                      Text(
+                        tool.category,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: KColors.muted,
+                        ),
+                      ),
+                    const SizedBox(height: 6),
                     Text(
                       tool.rationale,
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 13.5,
+                        height: 1.35,
                         color: Color(0xFFD4D4D8),
                       ),
                     ),
-                    if (tool.tradeoff.isNotEmpty) ...[
+                    if (tool.tradeoff.isNotEmpty ||
+                        tool.budgetAssessment.isNotEmpty)
+                      GestureDetector(
+                        key: Key('tool_more_${tool.name}'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => setState(() {
+                          if (!_expandedTools.remove(tool.name)) {
+                            _expandedTools.add(tool.name);
+                          }
+                        }),
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 8, bottom: 2),
+                          child: Text(
+                            _expandedTools.contains(tool.name)
+                                ? 'Less'
+                                : 'Trade-off and budget',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: KColors.accent,
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (_expandedTools.contains(tool.name) &&
+                        tool.tradeoff.isNotEmpty) ...[
                       const SizedBox(height: 3),
                       Text(
                         'Tradeoff: ${tool.tradeoff}',
@@ -270,7 +281,8 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                         ),
                       ),
                     ],
-                    if (tool.budgetAssessment.isNotEmpty) ...[
+                    if (_expandedTools.contains(tool.name) &&
+                        tool.budgetAssessment.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
                         tool.budgetAssessment,
@@ -282,6 +294,15 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                     ],
                   ],
                 ),
+              ),
+              Checkbox(
+                key: Key('tool_checkbox_${tool.name}'),
+                value: isMarked,
+                shape: const CircleBorder(),
+                activeColor: KColors.accent,
+                checkColor: KColors.onAccent,
+                side: const BorderSide(color: KColors.faint, width: 1.5),
+                onChanged: (_) => _toggleTool(tool.name),
               ),
             ],
           ),
@@ -295,9 +316,9 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF14151B),
+        color: const Color(0xFF17191F),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF27272A)),
+        border: Border.all(color: const Color(0xFF2A2D35)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -307,7 +328,7 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
               Icon(
                 Icons.calculate_outlined,
                 size: 20,
-                color: Color(0xFF10B981),
+                color: Color(0xFFC6F432),
               ),
               SizedBox(width: 8),
               Text(
@@ -385,7 +406,7 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
       children: [
         // Usage level selector (AC03)
         const Text(
-          'Usage assumption ladder:',
+          'Requests a month:',
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
@@ -397,9 +418,9 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
           children: UsageLevel.values.map((level) {
             final isSelected = level == _selectedLevel;
             final label = switch (level) {
-              UsageLevel.starter => 'Starter (1k)',
-              UsageLevel.growth => 'Growth (10k)',
-              UsageLevel.scale => 'Scale (100k)',
+              UsageLevel.starter => '1k',
+              UsageLevel.growth => '10k',
+              UsageLevel.scale => '100k',
             };
             return Expanded(
               child: Padding(
@@ -423,12 +444,12 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                   selected: isSelected,
                   // The tick made "Growth (10k)" too wide to fit a phone.
                   showCheckmark: false,
-                  selectedColor: const Color(0xFF10B981),
-                  backgroundColor: const Color(0xFF1C1D24),
+                  selectedColor: const Color(0xFFC6F432),
+                  backgroundColor: const Color(0xFF1E2128),
                   side: BorderSide(
                     color: isSelected
-                        ? const Color(0xFF10B981)
-                        : const Color(0xFF27272A),
+                        ? const Color(0xFFC6F432)
+                        : const Color(0xFF2A2D35),
                   ),
                   onSelected: (_) {
                     setState(() => _selectedLevel = level);
@@ -449,7 +470,7 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
             color: Color(0xFFA1A1AA),
           ),
         ),
-        const Divider(height: 20, color: Color(0xFF27272A)),
+        const Divider(height: 20, color: Color(0xFF2A2D35)),
         if (_needsSales) _buildSalesInputs(),
         if (_needsAiModel) _buildAiModelPicker(),
         // Per-tool breakdown (AC04 & AC06)
@@ -491,7 +512,7 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: contribution.monthlyCost != null
-                            ? const Color(0xFF34D399)
+                            ? const Color(0xFFC6F432)
                             : const Color(0xFFFBBF24),
                       ),
                     ),
@@ -552,7 +573,7 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
             ),
           );
         }),
-        const Divider(height: 20, color: Color(0xFF27272A)),
+        const Divider(height: 20, color: Color(0xFF2A2D35)),
         // Grand total (AC02, AC03, AC04)
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -572,7 +593,7 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF10B981),
+                  color: Color(0xFFC6F432),
                 ),
               )
             else
@@ -619,17 +640,108 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
               icon: const Icon(Icons.ios_share, size: 18),
               label: const Text('Share this stack'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF10B981),
-                side: const BorderSide(color: Color(0xFF10B981)),
+                foregroundColor: const Color(0xFFC6F432),
+                side: const BorderSide(color: Color(0xFFC6F432)),
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
+                shape: const StadiumBorder(),
               ),
             ),
           ),
         ],
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const Key('view_diagram_button'),
+                onPressed: _openDiagram,
+                icon: const Icon(Icons.account_tree_outlined, size: 18),
+                label: const Text('See diagram'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: KColors.text,
+                  side: const BorderSide(color: KColors.border),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: const StadiumBorder(),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton.icon(
+                key: const Key('track_stack_button'),
+                onPressed: _trackChosen,
+                icon: const Icon(Icons.notifications_active_outlined, size: 18),
+                label: const Text('Track these tools'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: KColors.accent,
+                  foregroundColor: KColors.onAccent,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
+    );
+  }
+
+  List<String> get _chosenInOrder => widget.shortlist.recommendations
+      .map((r) => r.name)
+      .where(_markedTools.contains)
+      .toList();
+
+  void _openDiagram() {
+    final diagram = buildStackDiagram(
+      appLabel: widget.projectTitle,
+      shortlist: widget.shortlist,
+      chosenToolNames: _chosenInOrder,
+      usageLevel: _selectedLevel,
+      catalogue: _catalogue,
+      sales: _sales,
+      aiModel: _aiModel,
+    );
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StackDiagramScreen(
+          diagram: diagram,
+          usageLabel: diagram.estimate.usageAssumptionLabel,
+          onShareMermaid: widget.onShareSummary,
+          onTrack: () async {
+            await _trackChosen();
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _trackChosen() async {
+    final store = widget.subscriptionStore ?? SubscriptionStore();
+    final existing = await store.load();
+    final already = {
+      for (final s in existing)
+        if (s.projectTitle == widget.projectTitle) s.toolName,
+    };
+    var n = DateTime.now().microsecondsSinceEpoch;
+    final added = trackChosenTools(
+      projectTitle: widget.projectTitle,
+      chosenToolNames: _chosenInOrder
+          .where((t) => !already.contains(t))
+          .toList(),
+      requestsPerMonth: _selectedLevel.requestsPerMonth,
+      catalogue: _catalogue,
+      newId: () => '${n++}',
+    );
+    await store.save([...existing, ...added]);
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        content: Text(
+          added.isEmpty
+              ? 'Already tracking these tools.'
+              : 'Tracking ${added.length} tool${added.length == 1 ? '' : 's'}. '
+                    'See them under Subscriptions.',
+        ),
+      ),
     );
   }
 
@@ -666,11 +778,11 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
           hintStyle: const TextStyle(color: Color(0xFF52525B)),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: Color(0xFF27272A)),
+            borderSide: const BorderSide(color: Color(0xFF2A2D35)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: Color(0xFF10B981)),
+            borderSide: const BorderSide(color: Color(0xFFC6F432)),
           ),
         );
 
@@ -820,13 +932,13 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
                             borderSide: const BorderSide(
-                              color: Color(0xFF27272A),
+                              color: Color(0xFF2A2D35),
                             ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
                             borderSide: const BorderSide(
-                              color: Color(0xFF10B981),
+                              color: Color(0xFFC6F432),
                             ),
                           ),
                         ),
@@ -836,7 +948,7 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                   return Align(
                     alignment: Alignment.topLeft,
                     child: Material(
-                      color: const Color(0xFF1C1D24),
+                      color: const Color(0xFF1E2128),
                       elevation: 4,
                       borderRadius: BorderRadius.circular(8),
                       child: ConstrainedBox(

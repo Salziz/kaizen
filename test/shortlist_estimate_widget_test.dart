@@ -174,6 +174,7 @@ void main() {
         expect(find.text('USD, recurring'), findsOneWidget);
 
         // Switch to Starter (1k)
+        await tester.ensureVisible(find.byKey(const Key('usage_rung_starter')));
         await tester.tap(find.byKey(const Key('usage_rung_starter')));
         await tester.pump();
 
