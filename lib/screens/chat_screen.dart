@@ -61,6 +61,7 @@ class _ChatScreenState extends State<ChatScreen>
   bool _initialized = false;
   bool _isSending = false;
   bool _hasGroqKey = false;
+  bool _groqKeyChecked = false;
   bool _isListening = false;
   String _textBeforeListening = '';
   late final VoiceInput _voiceInput;
@@ -88,7 +89,10 @@ class _ChatScreenState extends State<ChatScreen>
     final key = await _preferences.getString('groq_api_key');
     if (mounted) {
       setState(() {
-        _hasGroqKey = key != null && key.trim().isNotEmpty;
+        const buildKey = String.fromEnvironment('GROQ_API_KEY');
+        _hasGroqKey =
+            (key != null && key.trim().isNotEmpty) || buildKey.isNotEmpty;
+        _groqKeyChecked = true;
       });
     }
   }
@@ -819,6 +823,13 @@ class _ChatScreenState extends State<ChatScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          if (_groqKeyChecked && !_hasGroqKey)
+            _OfflineModeNotice(
+              onAddKey: () => showGroqApiKeyModal(
+                context,
+                onKeyChanged: _checkGroqKeyStatus,
+              ),
+            ),
           if (_controller.replyState == ReplyState.noAnswer ||
               _controller.errorMessage != null)
             _RetryBanner(
@@ -1099,6 +1110,45 @@ class _ReplyDots extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Says plainly that replies come from simple offline rules, so a generic
+/// answer isn't mistaken for the AI ignoring the prompt.
+class _OfflineModeNotice extends StatelessWidget {
+  const _OfflineModeNotice({required this.onAddKey});
+
+  final VoidCallback onAddKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('offline_mode_notice'),
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1F1A0E),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF854D0E)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.wifi_off_rounded, size: 16, color: Color(0xFFFBBF24)),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text(
+              'Offline mode: no Groq key, so replies use simple keyword rules.',
+              style: TextStyle(fontSize: 12, color: Color(0xFFFDE68A)),
+            ),
+          ),
+          TextButton(
+            onPressed: onAddKey,
+            child: const Text('Add key'),
+          ),
+        ],
       ),
     );
   }

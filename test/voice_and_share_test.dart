@@ -108,6 +108,17 @@ void main() {
     });
   });
 
+  testWidgets('says when it is in offline mode without a Groq key', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(home: ChatScreen(voiceInput: FakeVoiceInput())),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('offline_mode_notice')), findsOneWidget);
+  });
+
   group('Sharing the chosen stack', () {
     const shortlist = ShortlistResult(
       gate: GateResult(verdict: GateVerdict.enough),
