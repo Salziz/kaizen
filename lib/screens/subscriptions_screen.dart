@@ -330,133 +330,171 @@ class SubscriptionsScreenState extends State<SubscriptionsScreen> {
     TrackedSubscription s,
     List<TrackedSubscription> subs,
   ) async {
-    final cost = TextEditingController(
-      text: s.monthlyCost == null ? '' : formatMoneyAmount(s.monthlyCost!),
-    );
-    final day = TextEditingController(text: s.billingDay?.toString() ?? '');
-    final limit = TextEditingController(
-      text: s.freeLimit == null ? '' : formatMoneyAmount(s.freeLimit!),
-    );
-    final unit = TextEditingController(text: s.freeLimitUnit ?? '');
-    final used = TextEditingController(
-      text: s.usageAmount == null ? '' : formatMoneyAmount(s.usageAmount!),
-    );
-    final digits = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))];
-
-    InputDecoration deco(String label) => InputDecoration(
-      labelText: label,
-      filled: true,
-      fillColor: KColors.surfaceHigh,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-    );
-
-    final result = await showModalBottomSheet<String>(
+    // The sheet owns its text fields, so swiping it away can't leave a
+    // field pointing at a disposed controller.
+    final result = await showModalBottomSheet<_EditResult>(
       context: context,
       isScrollControlled: true,
       backgroundColor: KColors.surface,
-      builder: (context) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          20,
-          20,
-          20 + MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(s.toolName, style: kDisplay.copyWith(fontSize: 20)),
-            const SizedBox(height: 16),
-            TextField(
-              key: const Key('edit_cost'),
-              controller: cost,
-              keyboardType: TextInputType.number,
-              inputFormatters: digits,
-              decoration: deco('What you pay a month (${s.currency})'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              key: const Key('edit_billing_day'),
-              controller: day,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: deco('Billing day of the month (1 to 31)'),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('edit_used'),
-                    controller: used,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: digits,
-                    decoration: deco('Used so far'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    key: const Key('edit_limit'),
-                    controller: limit,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: digits,
-                    decoration: deco('Free limit'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 80,
-                  child: TextField(controller: unit, decoration: deco('Unit')),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              key: const Key('edit_save'),
-              onPressed: () => Navigator.pop(context, 'save'),
-              style: FilledButton.styleFrom(
-                backgroundColor: KColors.accent,
-                foregroundColor: KColors.onAccent,
-                minimumSize: const Size.fromHeight(48),
-              ),
-              child: const Text('Save'),
-            ),
-            TextButton(
-              key: const Key('edit_remove'),
-              onPressed: () => Navigator.pop(context, 'remove'),
-              style: TextButton.styleFrom(foregroundColor: KColors.danger),
-              child: const Text('Stop tracking'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => _EditSubscriptionSheet(subscription: s),
     );
-
-    if (result == 'remove') {
+    if (result == null || !mounted) return;
+    final current = _subs ?? subs;
+    if (result.remove) {
       await _save([
-        for (final x in subs)
+        for (final x in current)
           if (x.id != s.id) x,
       ]);
-    } else if (result == 'save') {
-      final d = int.tryParse(day.text);
-      final updated = TrackedSubscription(
-        id: s.id,
-        projectTitle: s.projectTitle,
-        toolName: s.toolName,
-        planName: s.planName,
-        monthlyCost: double.tryParse(cost.text),
-        currency: s.currency,
-        priceWhenTracked: s.priceWhenTracked,
-        billingDay: d != null && d >= 1 && d <= 31 ? d : null,
-        freeLimit: double.tryParse(limit.text),
-        freeLimitUnit: unit.text.trim().isEmpty ? null : unit.text.trim(),
-        usageAmount: double.tryParse(used.text),
-      );
-      await _save([for (final x in subs) x.id == s.id ? updated : x]);
+    } else if (result.updated != null) {
+      await _save([
+        for (final x in current) x.id == s.id ? result.updated! : x,
+      ]);
     }
-    for (final c in [cost, day, limit, unit, used]) {
+  }
+}
+
+class _EditResult {
+  const _EditResult.remove() : remove = true, updated = null;
+  const _EditResult.save(this.updated) : remove = false;
+  final bool remove;
+  final TrackedSubscription? updated;
+}
+
+class _EditSubscriptionSheet extends StatefulWidget {
+  const _EditSubscriptionSheet({required this.subscription});
+  final TrackedSubscription subscription;
+
+  @override
+  State<_EditSubscriptionSheet> createState() => _EditSubscriptionSheetState();
+}
+
+class _EditSubscriptionSheetState extends State<_EditSubscriptionSheet> {
+  TrackedSubscription get s => widget.subscription;
+
+  late final _cost = TextEditingController(
+    text: s.monthlyCost == null ? '' : formatMoneyAmount(s.monthlyCost!),
+  );
+  late final _day = TextEditingController(text: s.billingDay?.toString() ?? '');
+  late final _limit = TextEditingController(
+    text: s.freeLimit == null ? '' : formatMoneyAmount(s.freeLimit!),
+  );
+  late final _unit = TextEditingController(text: s.freeLimitUnit ?? '');
+  late final _used = TextEditingController(
+    text: s.usageAmount == null ? '' : formatMoneyAmount(s.usageAmount!),
+  );
+
+  @override
+  void dispose() {
+    for (final c in [_cost, _day, _limit, _unit, _used]) {
       c.dispose();
     }
+    super.dispose();
+  }
+
+  TrackedSubscription _updated() {
+    final d = int.tryParse(_day.text);
+    return TrackedSubscription(
+      id: s.id,
+      projectTitle: s.projectTitle,
+      toolName: s.toolName,
+      planName: s.planName,
+      monthlyCost: double.tryParse(_cost.text),
+      currency: s.currency,
+      priceWhenTracked: s.priceWhenTracked,
+      billingDay: d != null && d >= 1 && d <= 31 ? d : null,
+      freeLimit: double.tryParse(_limit.text),
+      freeLimitUnit: _unit.text.trim().isEmpty ? null : _unit.text.trim(),
+      usageAmount: double.tryParse(_used.text),
+    );
+  }
+
+  InputDecoration _deco(String label) => InputDecoration(
+    labelText: label,
+    filled: true,
+    fillColor: KColors.surfaceHigh,
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final digits = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))];
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s.toolName, style: kDisplay.copyWith(fontSize: 20)),
+          const SizedBox(height: 16),
+          TextField(
+            key: const Key('edit_cost'),
+            controller: _cost,
+            keyboardType: TextInputType.number,
+            inputFormatters: digits,
+            decoration: _deco('What you pay a month (${s.currency})'),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            key: const Key('edit_billing_day'),
+            controller: _day,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: _deco('Billing day of the month (1 to 31)'),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('edit_used'),
+                  controller: _used,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: digits,
+                  decoration: _deco('Used so far'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  key: const Key('edit_limit'),
+                  controller: _limit,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: digits,
+                  decoration: _deco('Free limit'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 80,
+                child: TextField(controller: _unit, decoration: _deco('Unit')),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            key: const Key('edit_save'),
+            onPressed: () =>
+                Navigator.pop(context, _EditResult.save(_updated())),
+            style: FilledButton.styleFrom(
+              backgroundColor: KColors.accent,
+              foregroundColor: KColors.onAccent,
+              minimumSize: const Size.fromHeight(48),
+            ),
+            child: const Text('Save'),
+          ),
+          TextButton(
+            key: const Key('edit_remove'),
+            onPressed: () => Navigator.pop(context, const _EditResult.remove()),
+            style: TextButton.styleFrom(foregroundColor: KColors.danger),
+            child: const Text('Stop tracking'),
+          ),
+        ],
+      ),
+    );
   }
 }

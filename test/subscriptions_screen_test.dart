@@ -190,9 +190,64 @@ void main() {
     expect(find.text('Renews in 3 days'), findsOneWidget);
   });
 
-  testWidgets('Subscriptions explains how to start when empty', (
-    tester,
-  ) async {
+  testWidgets(
+    'dismissing the edit sheet mid-typing does not crash; save works',
+    (tester) async {
+      final store = SubscriptionStore();
+      await tester.runAsync(
+        () => store.save(const [
+          TrackedSubscription(
+            id: '1',
+            projectTitle: 'Support Bot',
+            toolName: 'OpenRouter',
+            monthlyCost: null,
+            currency: 'USD',
+            priceWhenTracked: null,
+          ),
+        ]),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SubscriptionsScreen(
+              store: store,
+              catalogue: kToolPriceCatalogue,
+            ),
+          ),
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+
+      // Open, type, then swipe the sheet away (the bug Salim hit).
+      await tester.tap(find.byKey(const Key('tracked_OpenRouter')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('edit_cost')), '5');
+      await tester.fling(
+        find.byKey(const Key('edit_cost')),
+        const Offset(0, 600),
+        2000,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('edit_cost')), findsNothing);
+
+      // Open again and save a cost and billing day.
+      await tester.tap(find.byKey(const Key('tracked_OpenRouter')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('edit_cost')), '5');
+      await tester.enterText(find.byKey(const Key('edit_billing_day')), '12');
+      await tester.tap(find.byKey(const Key('edit_save')));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final saved = await tester.runAsync(store.load);
+      expect(saved!.single.monthlyCost, 5);
+      expect(saved.single.billingDay, 12);
+    },
+  );
+
+  testWidgets('Subscriptions explains how to start when empty', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: SubscriptionsScreen())),
     );
