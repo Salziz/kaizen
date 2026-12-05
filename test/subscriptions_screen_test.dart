@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kaizen/models/usage_level.dart';
 import 'package:kaizen/screens/stack_diagram_screen.dart';
@@ -96,6 +97,37 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('diagram_total'))).data,
       r'$39/mo',
     );
+  });
+
+  testWidgets('a big total stays on one line on a narrow phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final diagram = buildStackDiagram(
+      appLabel: 'df',
+      shortlist: _shortlist,
+      chosenToolNames: const ['Shopify', 'Supabase', 'Stream Chat', 'Vercel'],
+      usageLevel: UsageLevel.scale,
+      catalogue: kToolPriceCatalogue,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StackDiagramScreen(
+          diagram: diagram,
+          usageLabel: diagram.estimate.usageAssumptionLabel,
+          onShareMermaid: (_) async {},
+          onTrack: () async {},
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    final total = tester.renderObject<RenderParagraph>(
+      find.byKey(const Key('diagram_total')),
+    );
+    expect(total.text.toPlainText(), r'$583/mo');
+    expect(total.size.height, lessThan(40)); // one line, not wrapped
   });
 
   testWidgets('Export shares the diagram as a PNG image', (tester) async {

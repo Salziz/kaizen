@@ -125,22 +125,24 @@ class _StackDiagramScreenState extends State<StackDiagramScreen> {
                     isLast: g == diagram.groups.length - 1,
                   ),
                 const SizedBox(height: 16),
-                Row(
+                Wrap(
+                  spacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.end,
                   children: [
                     const Text(
-                      'Total ',
+                      'Total',
                       style: TextStyle(color: KColors.muted, fontSize: 14),
                     ),
                     Text(
                       diagram.totalLabel,
                       style: kDisplay.copyWith(fontSize: 18),
                     ),
-                    const Spacer(),
-                    const Text(
-                      'Made with Kaizen',
-                      style: TextStyle(color: KColors.faint, fontSize: 12),
-                    ),
                   ],
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Made with Kaizen',
+                  style: TextStyle(color: KColors.faint, fontSize: 12),
                 ),
               ],
             ),
@@ -156,49 +158,68 @@ class _StackDiagramScreenState extends State<StackDiagramScreen> {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: KColors.border),
           ),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Total',
-                      style: TextStyle(color: KColors.muted, fontSize: 13),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  const Text(
+                    'Total',
+                    style: TextStyle(color: KColors.muted, fontSize: 13),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        diagram.totalLabel,
+                        key: const Key('diagram_total'),
+                        maxLines: 1,
+                        softWrap: false,
+                        style: kDisplay.copyWith(fontSize: 22),
+                      ),
                     ),
-                    Text(
-                      diagram.totalLabel,
-                      key: const Key('diagram_total'),
-                      style: kDisplay.copyWith(fontSize: 22),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('export_image_button'),
+                      onPressed: _exporting ? null : _exportImage,
+                      icon: const Icon(Icons.ios_share, size: 18),
+                      label: const Text('Export'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: KColors.text,
+                        side: const BorderSide(color: KColors.border),
+                        shape: const StadiumBorder(),
+                        minimumSize: const Size(0, 44),
+                      ),
+                    ),
+                  ),
+                  if (onTrack != null) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton(
+                        key: const Key('diagram_track_button'),
+                        onPressed: onTrack,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: KColors.accent,
+                          foregroundColor: KColors.onAccent,
+                          minimumSize: const Size(0, 44),
+                        ),
+                        child: const Text('Track it'),
+                      ),
                     ),
                   ],
-                ),
+                ],
               ),
-              OutlinedButton(
-                key: const Key('export_image_button'),
-                onPressed: _exporting ? null : _exportImage,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: KColors.text,
-                  side: const BorderSide(color: KColors.border),
-                  shape: const StadiumBorder(),
-                  minimumSize: const Size(0, 44),
-                ),
-                child: const Text('Export'),
-              ),
-              if (onTrack != null) ...[
-                const SizedBox(width: 8),
-                FilledButton(
-                  key: const Key('diagram_track_button'),
-                  onPressed: onTrack,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: KColors.accent,
-                    foregroundColor: KColors.onAccent,
-                    minimumSize: const Size(0, 44),
-                  ),
-                  child: const Text('Track it'),
-                ),
-              ],
             ],
           ),
         ),

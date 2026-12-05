@@ -495,18 +495,22 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      contribution.toolName,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                    Expanded(
+                      child: Text(
+                        contribution.toolName,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 12),
                     Text(
                       '$costText ($cadenceText)',
+                      textAlign: TextAlign.right,
                       key: Key('contribution_cost_${contribution.toolName}'),
                       style: TextStyle(
                         fontSize: 13,
@@ -575,50 +579,43 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
         }),
         const Divider(height: 20, color: Color(0xFF2A2D35)),
         // Grand total (AC02, AC03, AC04)
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        // Label above the figure, so a long total never runs off the card.
+        const Text(
+          'Total project estimate',
+          style: TextStyle(fontSize: 13, color: KColors.muted),
+        ),
+        const SizedBox(height: 2),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.end,
+          spacing: 8,
           children: [
-            const Text(
-              'Total project estimate:',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
             if (estimate.total != null)
               Text(
                 '$totalCurrencySymbol${formatMoneyAmount(estimate.total!)}$totalUnit',
                 key: const Key('project_estimate_total'),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFFC6F432),
-                ),
+                style: kDisplay.copyWith(fontSize: 28, color: KColors.accent),
               )
             else
-              const Text(
+              Text(
                 'Unknown',
-                key: Key('project_estimate_total'),
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFFFBBF24),
+                key: const Key('project_estimate_total'),
+                style: kDisplay.copyWith(
+                  fontSize: 28,
+                  color: const Color(0xFFFBBF24),
+                ),
+              ),
+            if (estimate.total != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 5),
+                child: Text(
+                  '${estimate.currency ?? 'USD'}, $totalCadence',
+                  key: const Key('project_estimate_cadence'),
+                  style: const TextStyle(fontSize: 12, color: KColors.muted),
                 ),
               ),
           ],
         ),
-        if (estimate.total != null) ...[
-          const SizedBox(height: 2),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              '${estimate.currency ?? 'USD'}, $totalCadence',
-              key: const Key('project_estimate_cadence'),
-              style: const TextStyle(fontSize: 11, color: Color(0xFFA1A1AA)),
-            ),
-          ),
-        ] else ...[
+        if (estimate.total == null) ...[
           const SizedBox(height: 4),
           const Text(
             'Total cannot be calculated because pricing for one or more chosen tools is unknown at this usage level.',
