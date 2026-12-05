@@ -47,7 +47,7 @@ void main() {
         shopify.budgetAssessment,
         contains('https://www.shopify.com/pricing'),
       );
-      expect(shopify.budgetAssessment, contains('checked 2026-09-26'));
+      expect(shopify.budgetAssessment, contains('checked 2026-12-02'));
     });
 
     test('monthly estimate includes source and check date', () {
@@ -75,7 +75,7 @@ void main() {
       );
       expect(
         shopify.budgetAssessment,
-        contains('fixed monthly cost would total USD 29'),
+        contains('fixed monthly cost would total USD 39'),
       );
     });
 

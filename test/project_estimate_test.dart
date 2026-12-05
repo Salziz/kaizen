@@ -194,10 +194,10 @@ void main() {
         expect(estimate.hasUnknownComponent, isFalse);
         expect(estimate.hasPartialComponent, isFalse);
 
-        // Shopify: 29
-        // Supabase: 0
-        // Total: 29
-        expect(estimate.total, 29.0);
+        // Shopify Basic: 39 (monthly billing)
+        // Supabase Free: 0 (covers the growth rung)
+        // Total: 39
+        expect(estimate.total, 39.0);
       },
     );
 
@@ -217,13 +217,13 @@ void main() {
         final stripe = estimate.contributions.firstWhere(
           (c) => c.toolName == 'Stripe',
         );
-        // Stripe's cost is null (Unknown) because 2.9% value fee cannot be computed
+        // Stripe's cost is null (Unknown) until sales are stated
         expect(stripe.monthlyCost, isNull);
         expect(stripe.isRecurring, isTrue);
         expect(stripe.hasKnownLimitation, isTrue);
         expect(
           stripe.knownLimitation,
-          contains('Excludes 2.9% transaction-value fee'),
+          contains('Depends on your sales'),
         );
 
         // Grand total is null because an ingredient is unknown (AC04)
@@ -318,11 +318,20 @@ void main() {
 
   group('findCoverageGaps', () {
     test(
-      'all 7 deterministic tools in kToolPriceCatalogue have confident pricing at every rung',
+      'every plan-priced tool in kToolPriceCatalogue has confident pricing at every rung',
       () {
-        final deterministicTools = kToolPriceCatalogue.keys
-            .where((name) => name != 'Stripe')
+        // Per-sale, per-token and naira/revenue-priced tools need user input
+        // first, and some usage-billed tools are honestly unknown at the
+        // top rung; each says so in its basis. Every other tool must price.
+        final deterministicTools = kToolPriceCatalogue.entries
+            .where((e) =>
+                e.value.transactionFee == null &&
+                !e.value.tokenPriced &&
+                !e.value.isPriceUnknown &&
+                !e.value.basis.contains('reads as unknown'))
+            .map((e) => e.key)
             .toList();
+        expect(deterministicTools.length, greaterThan(25));
 
         final gaps = findCoverageGaps(
           allPossibleToolNames: deterministicTools,

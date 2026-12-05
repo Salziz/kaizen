@@ -110,15 +110,15 @@ void main() {
         // Initial state: empty
         expect(find.byKey(const Key('empty_selection_heading')), findsOneWidget);
 
-        // Mark Shopify ($29)
+        // Mark Shopify ($39)
         await tester.tap(find.byKey(const Key('tool_checkbox_Shopify')));
         await tester.pump();
 
         // Estimate is now displayed with Shopify
         expect(find.byKey(const Key('empty_selection_heading')), findsNothing);
         expect(find.byKey(const Key('project_estimate_total')), findsOneWidget);
-        expect(find.text('\$29 / month'), findsOneWidget);
-        expect(find.text('\$29/month (recurring)'), findsOneWidget);
+        expect(find.text('\$39 / month'), findsOneWidget);
+        expect(find.text('\$39/month (recurring)'), findsOneWidget);
 
         // Mark Supabase ($0)
         await tester.tap(find.byKey(const Key('tool_checkbox_Supabase')));
@@ -126,7 +126,7 @@ void main() {
 
         expect(find.text('Tool contributions (2):'), findsOneWidget);
         expect(find.text('\$0/month (recurring)'), findsOneWidget);
-        expect(find.text('\$29 / month'), findsOneWidget);
+        expect(find.text('\$39 / month'), findsOneWidget);
 
         // Unmark Shopify -> only Supabase remains ($0)
         await tester.tap(find.byKey(const Key('tool_checkbox_Shopify')));
@@ -170,10 +170,11 @@ void main() {
           find.text('assumes around 10,000 requests a month'),
           findsOneWidget,
         );
-        expect(find.text('\$29 / month'), findsOneWidget);
+        expect(find.text('\$39 / month'), findsOneWidget);
         expect(find.text('USD, recurring'), findsOneWidget);
 
         // Switch to Starter (1k)
+        await tester.ensureVisible(find.byKey(const Key('usage_rung_starter')));
         await tester.tap(find.byKey(const Key('usage_rung_starter')));
         await tester.pump();
 
@@ -224,7 +225,7 @@ void main() {
         );
         expect(
           find.text(
-            'Excludes 2.9% transaction-value fee which requires transaction volume; total cost is unknown.',
+            'Depends on your sales: add how many sales you expect and their average value to work it out.',
           ),
           findsOneWidget,
         );
@@ -278,7 +279,7 @@ void main() {
           find.byKey(const Key('contribution_verified_Shopify')),
           findsOneWidget,
         );
-        expect(find.text('Price verified: 2026-09-26'), findsNWidgets(2));
+        expect(find.text('Price verified: 2026-12-02'), findsNWidgets(2));
       },
     );
 
@@ -365,7 +366,7 @@ void main() {
         await tester.tap(find.byKey(const Key('tool_checkbox_Shopify')));
         await tester.pumpAndSettle();
 
-        expect(find.text('\$29 / month'), findsOneWidget);
+        expect(find.text('\$39 / month'), findsOneWidget);
       },
     );
   });

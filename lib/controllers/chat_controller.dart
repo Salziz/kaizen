@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/chat_message.dart';
 import '../services/conversation_store.dart';
+import '../services/demo_fallback_service.dart';
 import '../services/groq_reply_service.dart';
 import '../services/shortlist_generator.dart';
 
@@ -46,9 +48,30 @@ class ChatController extends ChangeNotifier {
     this._store, {
     ReplySender? replySender,
     this._timeoutDuration = const Duration(seconds: 30),
-  }) : _replySender =
-           replySender ??
-           GroqReplyService.fromEnvironment().generateShortlistResult;
+  }) : _replySender = replySender ?? _defaultReplySender;
+
+  static Future<dynamic> _defaultReplySender(String text) async {
+    final prefs = SharedPreferencesAsync();
+    final customKey = await prefs.getString('groq_api_key');
+    const envKey = String.fromEnvironment('GROQ_API_KEY');
+    final apiKey = (customKey != null && customKey.trim().isNotEmpty)
+        ? customKey.trim()
+        : envKey;
+
+    if (apiKey.isNotEmpty) {
+      final customModel = await prefs.getString('groq_model');
+      const envModel = String.fromEnvironment('GROQ_MODEL');
+      final model = resolveGroqModel(
+        (customModel != null && customModel.trim().isNotEmpty)
+            ? customModel
+            : envModel,
+      );
+
+      final service = GroqReplyService(apiKey: apiKey, model: model);
+      return await service.generateShortlistResult(text);
+    }
+    return DemoFallbackService.generateShortlistResult(text);
+  }
 
   final ConversationStore _store;
   final ReplySender _replySender;
@@ -192,8 +215,9 @@ class ChatController extends ChangeNotifier {
 
     try {
       final stopwatch = Stopwatch()..start();
-      final replyResult =
-          await _replySender(_projectDescriptionThrough(message));
+      final replyResult = await _replySender(
+        _projectDescriptionThrough(message),
+      );
       stopwatch.stop();
       budgetTimer.cancel();
       lastRoundTripMs = stopwatch.elapsedMilliseconds;

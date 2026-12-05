@@ -1,5 +1,8 @@
+import '../models/pricing.dart';
 import '../models/project_state.dart';
 import '../models/variable_rate.dart';
+
+export '../models/pricing.dart';
 import 'recommendation_gate.dart';
 
 class ToolRecommendation {
@@ -18,12 +21,12 @@ class ToolRecommendation {
   final String budgetAssessment;
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'category': category,
-        'rationale': rationale,
-        'tradeoff': tradeoff,
-        'budgetAssessment': budgetAssessment,
-      };
+    'name': name,
+    'category': category,
+    'rationale': rationale,
+    'tradeoff': tradeoff,
+    'budgetAssessment': budgetAssessment,
+  };
 
   factory ToolRecommendation.fromJson(Map<String, dynamic> json) =>
       ToolRecommendation(
@@ -46,7 +49,31 @@ class ToolPriceEstimate {
     this.knownLimitation,
     this.isRecurring = true,
     this.isPriceUnknown = false,
+    this.plans = const [],
+    this.transactionFee,
+    this.tokenPriced = false,
+    this.category = '',
+    this.summary = '',
   });
+
+  /// What kind of tool this is, e.g. "Authentication". Shown to the AI so it
+  /// can choose between tools, and used as the shortlist category.
+  final String category;
+
+  /// One line on what the tool does, for the AI choosing the shortlist.
+  final String summary;
+
+  /// Self-serve plans, cheapest first. When present, the usage ladder picks
+  /// the cheapest plan that covers the usage, instead of [monthlyAmount]
+  /// (which stays the entry price used for budget checks).
+  final List<PricePlan> plans;
+
+  /// Per-sale fee. The cost is unknown until the user states their sales.
+  final TransactionFee? transactionFee;
+
+  /// True for an AI model API: the cost comes from the chosen model's
+  /// per-token prices, and is unknown until a model is chosen.
+  final bool tokenPriced;
 
   final double monthlyAmount;
   final String currency;
@@ -88,13 +115,92 @@ class ToolPriceEstimate {
   /// interpolation. Returns null when the price is unknown or when
   /// the variable rate reports the volume exceeds what the catalogue
   /// confidently prices (see VariableRate.maxKnownRequests).
-  double? costAtRequests(int requestsPerMonth) {
+  ///
+  /// With [plans], the fixed part is the cheapest plan covering the usage.
+  /// With a [transactionFee], the cost needs [sales]; with [tokenPriced], it
+  /// needs [aiModel]. Missing either reads as unknown (null).
+  double? costAtRequests(
+    int requestsPerMonth, {
+    SalesVolume? sales,
+    AiModelPrice? aiModel,
+  }) {
+    if (tokenPriced) {
+      if (aiModel == null) return null;
+      return aiModel.costAt(requestsPerMonth);
+    }
+    if (transactionFee != null) {
+      if (sales == null || !sales.isValid) return null;
+      final base = _fixedAt(requestsPerMonth);
+      if (base == null) return null;
+      return base + transactionFee!.costFor(sales);
+    }
     if (isPriceUnknown) return null;
-    if (variableRate == null) return monthlyAmount;
+    final base = _fixedAt(requestsPerMonth);
+    if (base == null) return null;
+    if (variableRate == null) return base;
     final variableCost = variableRate!.costAt(requestsPerMonth);
     if (variableCost == null) return null;
-    return monthlyAmount + variableCost;
+    return base + variableCost;
   }
+
+  /// The cheapest plan that covers [requestsPerMonth], or null when no
+  /// listed plan does (the provider's custom or enterprise pricing).
+  PricePlan? planAt(int requestsPerMonth) {
+    for (final plan in plans) {
+      if (plan.covers(requestsPerMonth)) return plan;
+    }
+    return null;
+  }
+
+  double? _fixedAt(int requestsPerMonth) {
+    if (plans.isEmpty) return monthlyAmount;
+    return planAt(requestsPerMonth)?.monthlyAmount;
+  }
+
+  factory ToolPriceEstimate.fromJson(Map<String, dynamic> json) =>
+      ToolPriceEstimate(
+        monthlyAmount: (json['monthlyAmount'] as num).toDouble(),
+        currency: json['currency'] as String,
+        basis: json['basis'] as String,
+        sourceUrl: json['sourceUrl'] as String,
+        lastChecked: json['lastChecked'] as String,
+        variableRate: json['variableRate'] == null
+            ? null
+            : VariableRate.fromJson(
+                json['variableRate'] as Map<String, dynamic>,
+              ),
+        knownLimitation: json['knownLimitation'] as String?,
+        isRecurring: json['isRecurring'] as bool? ?? true,
+        isPriceUnknown: json['isPriceUnknown'] as bool? ?? false,
+        plans: (json['plans'] as List? ?? const [])
+            .map((p) => PricePlan.fromJson(p as Map<String, dynamic>))
+            .toList(growable: false),
+        transactionFee: json['transactionFee'] == null
+            ? null
+            : TransactionFee.fromJson(
+                json['transactionFee'] as Map<String, dynamic>,
+              ),
+        tokenPriced: json['tokenPriced'] as bool? ?? false,
+        category: json['category'] as String? ?? '',
+        summary: json['summary'] as String? ?? '',
+      );
+
+  Map<String, dynamic> toJson() => {
+    'monthlyAmount': monthlyAmount,
+    'currency': currency,
+    'basis': basis,
+    'sourceUrl': sourceUrl,
+    'lastChecked': lastChecked,
+    if (variableRate != null) 'variableRate': variableRate!.toJson(),
+    if (knownLimitation != null) 'knownLimitation': knownLimitation,
+    'isRecurring': isRecurring,
+    if (isPriceUnknown) 'isPriceUnknown': true,
+    if (plans.isNotEmpty) 'plans': plans.map((p) => p.toJson()).toList(),
+    if (transactionFee != null) 'transactionFee': transactionFee!.toJson(),
+    if (tokenPriced) 'tokenPriced': true,
+    if (category.isNotEmpty) 'category': category,
+    if (summary.isNotEmpty) 'summary': summary,
+  };
 }
 
 class ShortlistResult {
@@ -103,12 +209,18 @@ class ShortlistResult {
     this.recommendations = const [],
     this.budgetAcknowledgment,
     this.budget,
+    this.pickedBy,
   });
 
   final GateResult gate;
   final List<ToolRecommendation> recommendations;
   final String? budgetAcknowledgment;
   final Budget? budget;
+
+  /// Who chose the tools, shown under the shortlist: "AI" when the AI's
+  /// picks passed the checks, otherwise why the built-in rules were used.
+  /// Null for shortlists made before this existed.
+  final String? pickedBy;
 
   bool get canRecommend => gate.canRecommend;
 
@@ -119,12 +231,13 @@ class ShortlistResult {
   /// rendering helper for the plain-text chat path; it is not the only
   /// way to consume this type anymore.
   Map<String, dynamic> toJson() => {
-        'canRecommend': canRecommend,
-        'missing': gate.missing,
-        'recommendations': recommendations.map((r) => r.toJson()).toList(),
-        'budgetAcknowledgment': budgetAcknowledgment,
-        'budget': budget?.toJson(),
-      };
+    'canRecommend': canRecommend,
+    'missing': gate.missing,
+    'recommendations': recommendations.map((r) => r.toJson()).toList(),
+    'budgetAcknowledgment': budgetAcknowledgment,
+    'budget': budget?.toJson(),
+    if (pickedBy != null) 'pickedBy': pickedBy,
+  };
 
   factory ShortlistResult.fromJson(Map<String, dynamic> json) {
     final canRecommend = json['canRecommend'] as bool;
@@ -141,6 +254,7 @@ class ShortlistResult {
       budget: json['budget'] != null
           ? Budget.fromJson(json['budget'] as Map<String, dynamic>)
           : null,
+      pickedBy: json['pickedBy'] as String?,
     );
   }
 
@@ -173,9 +287,14 @@ class ShortlistResult {
 /// Produces a small, deterministic starter shortlist from explicit project
 /// facts. Optional price estimates support fit/break comparisons, but are not
 /// live pricing and must be verified before users rely on them.
+///
+/// [aiPicks] are tools an AI chose for this prompt, with its own reasons.
+/// They are used when [validateAiPicks] accepts them; otherwise the
+/// rule-based picks are used, so a bad AI answer never reaches the user.
 ShortlistResult generateShortlist(
   ProjectState state, {
   Map<String, ToolPriceEstimate> priceEstimates = const {},
+  List<ToolRecommendation>? aiPicks,
 }) {
   final gate = evaluateRecommendationGate(state);
   if (!gate.canRecommend) {
@@ -185,9 +304,19 @@ ShortlistResult generateShortlist(
   final projectType = state.projectType!.trim();
   final budget = state.budget?.isValid == true ? state.budget : null;
   final context = _statedContext(state, budget);
-  final candidates = enforceShortlistBounds(
-    _recommendationsFor(projectType: projectType, context: context),
-  );
+  final aiCheck = aiPicks == null
+      ? null
+      : checkAiPicks(aiPicks, priceEstimates);
+  final validAiPicks = aiCheck?.picks;
+  final candidates =
+      validAiPicks ??
+      enforceShortlistBounds(
+        _recommendationsFor(
+          projectType: projectType,
+          context: context,
+          state: state,
+        ),
+      );
   final combinedMonthlyCosts = _combinedMonthlyCosts(
     candidates,
     priceEstimates,
@@ -198,9 +327,11 @@ ShortlistResult generateShortlist(
           name: recommendation.name,
           category: recommendation.category,
           rationale: recommendation.rationale,
-          tradeoff:
-              '${recommendation.tradeoff} For this project, weigh that against '
-              '$context.',
+          // AI reasons are already written for this project.
+          tradeoff: validAiPicks != null
+              ? recommendation.tradeoff
+              : '${recommendation.tradeoff} For this project, weigh that '
+                    'against $context.',
           budgetAssessment: _budgetAssessment(
             budget: budget,
             estimate: priceEstimates[recommendation.name],
@@ -214,6 +345,11 @@ ShortlistResult generateShortlist(
     recommendations: recommendations,
     budgetAcknowledgment: _budgetAcknowledgment(budget),
     budget: budget,
+    pickedBy: aiCheck == null
+        ? null
+        : validAiPicks != null
+        ? 'AI'
+        : 'Built-in rules (${aiCheck.problem})',
   );
   final violations = validateShortlist(result);
   if (violations.isNotEmpty) {
@@ -293,6 +429,16 @@ List<String> validateShortlist(ShortlistResult result) {
 /// Plain-words description of a tool's variable rate, for display in
 /// prose contexts (the old free-text field's job, now derived from
 /// structured data instead of being the source of truth itself).
+String _describeVariableCharges(ToolPriceEstimate estimate) {
+  if (estimate.tokenPriced) {
+    return 'per-token prices of the AI model you choose';
+  }
+  if (estimate.transactionFee != null) {
+    return estimate.transactionFee!.label;
+  }
+  return _describeVariableRate(estimate.variableRate!);
+}
+
 String _describeVariableRate(VariableRate rate) {
   final allowancePart = rate.freeAllowanceRequests > 0
       ? 'first ${rate.freeAllowanceRequests} requests free, then '
@@ -330,9 +476,12 @@ String _budgetAssessment({
       '(${estimate.basis}).';
   final sameCurrency =
       estimate.currency.toUpperCase() == budget.currency.toUpperCase();
-  final hasVariableRate = estimate.variableRate != null;
+  final hasVariableRate =
+      estimate.variableRate != null ||
+      estimate.transactionFee != null ||
+      estimate.tokenPriced;
   final variableSuffix = hasVariableRate
-      ? ' Variable charges apply (${_describeVariableRate(estimate.variableRate!)}).'
+      ? ' Variable charges apply (${_describeVariableCharges(estimate)}).'
       : '';
 
   // A tool exceeds a zero cap if its fixed monthly cost is positive,
@@ -340,15 +489,21 @@ String _budgetAssessment({
   // A tool with a free allowance before its rate kicks in does not exceed
   // a $0 cap at baseline, closing the bug where free-tier-with-overage tools
   // were misclassified as exceeding $0.
-  final hasZeroCapExcess = estimate.monthlyAmount > 0 ||
+  final chargesFromFirstUse =
+      estimate.tokenPriced || estimate.transactionFee != null;
+  final hasZeroCapExcess =
+      estimate.monthlyAmount > 0 ||
+      chargesFromFirstUse ||
       (estimate.variableRate != null &&
           estimate.variableRate!.freeAllowanceRequests == 0 &&
           estimate.variableRate!.ratePerRequest > 0);
   final zeroCapHasKnownExcess = budget.amount == 0 && hasZeroCapExcess;
 
   if (zeroCapHasKnownExcess) {
-    final reason = estimate.variableRate != null &&
-            estimate.variableRate!.freeAllowanceRequests == 0
+    final reason =
+        chargesFromFirstUse ||
+            (estimate.variableRate != null &&
+                estimate.variableRate!.freeAllowanceRequests == 0)
         ? 'variable charges are positive for any charged transaction'
         : 'its known recurring cost is positive';
     return '$toolPrice This tool exceeds your ${_budgetLabel(budget)} of '
@@ -378,7 +533,7 @@ String _budgetAssessment({
       return '$toolPrice The fixed component $fixedStatus your '
           '${_budgetLabel(budget)} of ${budget.currency} '
           '${_formatAmount(budget.amount)}, but additional variable charges '
-          'apply (${_describeVariableRate(estimate.variableRate!)}), so total '
+          'apply (${_describeVariableCharges(estimate)}), so total '
           'fit is unknown. $provenance';
     }
     final verdict = fitsFixed ? 'fits within' : 'exceeds';
@@ -506,6 +661,47 @@ String _budgetLabel(Budget budget) {
 List<ToolRecommendation> _recommendationsFor({
   required String projectType,
   required String context,
+  ProjectState? state,
+}) {
+  final base = _baseRecommendationsFor(
+    projectType: projectType,
+    context: context,
+    state: state,
+  );
+  final signals = [
+    projectType,
+    ...?state?.features,
+    ...?state?.platforms,
+  ].join(' ').toLowerCase();
+  // Any project type can call a language model (a chat app, a game, a
+  // shop), so the AI model API is added on top of the type's own picks.
+  if (_mentionsAiModel(signals) &&
+      base.length < 6 &&
+      base.every((tool) => tool.name != 'OpenRouter')) {
+    return [...base, _openRouterRecommendation(projectType, context)];
+  }
+  return base;
+}
+
+ToolRecommendation _openRouterRecommendation(
+  String projectType,
+  String context,
+) => ToolRecommendation(
+  name: 'OpenRouter',
+  category: 'AI model API',
+  rationale:
+      'One API and key reach hundreds of language models, so a '
+      '$projectType can compare models on price and quality and switch '
+      'without rewriting code, with $context in mind.',
+  tradeoff:
+      'You pay per token, so cost grows with usage and prompt length; '
+      'a direct provider account can be cheaper for one fixed model.',
+);
+
+List<ToolRecommendation> _baseRecommendationsFor({
+  required String projectType,
+  required String context,
+  ProjectState? state,
 }) {
   final kind = projectType.toLowerCase();
   if (_containsAny(kind, const ['store', 'shop', 'commerce', 'retail'])) {
@@ -623,7 +819,24 @@ List<ToolRecommendation> _recommendationsFor({
     ];
   }
 
-  return [
+  // Dynamic feature & platform-tailored stack selection
+  final featureSignals =
+      state?.features.map((f) => f.toLowerCase()).join(' ') ?? '';
+  final platformSignals =
+      state?.platforms.map((p) => p.toLowerCase()).join(' ') ?? '';
+  final combinedText = '$kind $featureSignals $platformSignals';
+
+  final result = <ToolRecommendation>[];
+  final addedNames = <String>{};
+
+  void addCandidate(ToolRecommendation tool) {
+    if (addedNames.add(tool.name)) {
+      result.add(tool);
+    }
+  }
+
+  // 1. Database & Core Backend (always fundamental)
+  addCandidate(
     ToolRecommendation(
       name: 'Supabase',
       category: 'Database and backend',
@@ -634,27 +847,164 @@ List<ToolRecommendation> _recommendationsFor({
           'You will need to design the schema and access policies, and verify '
           'that its realtime or hosting limits fit the workload.',
     ),
-    ToolRecommendation(
-      name: 'Firebase',
-      category: 'Managed app backend',
-      rationale:
-          'It provides managed authentication and data services for a '
-          '$projectType, with $context as the known constraint.',
-      tradeoff:
-          'The document model and proprietary APIs can increase migration '
-          'cost and complicate relational data.',
-    ),
-    ToolRecommendation(
-      name: 'Vercel',
-      category: 'Web deployment',
-      rationale:
-          'It offers a straightforward deployment path if the $projectType '
-          'includes a web client; the stated priority is $context.',
-      tradeoff:
-          'It only addresses web deployment, and usage-based limits and '
-          'platform coupling should be reviewed.',
-    ),
-  ];
+  );
+
+  // 2. Payments (if payment/billing/checkout/stripe requested)
+  if (_containsAny(combinedText, const [
+    'pay',
+    'stripe',
+    'checkout',
+    'bill',
+    'subscrip',
+    'monetiz',
+  ])) {
+    addCandidate(
+      ToolRecommendation(
+        name: 'Stripe',
+        category: 'Payments',
+        rationale:
+            'It provides secure card checkout and subscription processing for a '
+            '$projectType, with $context in mind.',
+        tradeoff:
+            'You own webhook handling and compliance checking; variable percentage '
+            'fees apply per transaction.',
+      ),
+    );
+  }
+
+  // 2b. AI model API (if the project calls a language model)
+  if (_mentionsAiModel(combinedText)) {
+    addCandidate(_openRouterRecommendation(projectType, context));
+  }
+
+  // 3. Background workflows / Jobs (if workflow/job/queue/agent/background requested)
+  if (_containsAny(combinedText, const [
+    'workflow',
+    'job',
+    'queue',
+    'task',
+    'background',
+    'agent',
+    'schedule',
+  ])) {
+    addCandidate(
+      ToolRecommendation(
+        name: 'Trigger.dev',
+        category: 'Background workflows',
+        rationale:
+            'It provides reliable serverless background jobs and workflow scheduling '
+            'for a $projectType, tailored around $context.',
+        tradeoff:
+            'Worker execution requires long timeouts and job payload monitoring '
+            'as execution frequency scales.',
+      ),
+    );
+  }
+
+  // 4. Error monitoring (if monitoring/error/crash/observability requested)
+  if (_containsAny(combinedText, const [
+    'monitor',
+    'error',
+    'crash',
+    'log',
+    'sentry',
+    'observab',
+    'tracing',
+  ])) {
+    addCandidate(
+      ToolRecommendation(
+        name: 'Sentry',
+        category: 'Error monitoring',
+        rationale:
+            'It helps surface crashes and runtime errors early in a '
+            '$projectType, especially when working within $context.',
+        tradeoff:
+            'It does not replace gameplay or operational analytics, and event volume '
+            'can affect cost choices.',
+      ),
+    );
+  }
+
+  // 5. Mobile & Realtime (if mobile/android/ios/flutter/sync requested)
+  if (_containsAny(combinedText, const [
+    'mobile',
+    'android',
+    'ios',
+    'flutter',
+    'sync',
+    'realtime',
+    'push',
+  ])) {
+    addCandidate(
+      ToolRecommendation(
+        name: 'Firebase',
+        category: 'Managed app backend',
+        rationale:
+            'It provides managed mobile authentication, cloud sync, and messaging '
+            'for a $projectType, with $context as the known constraint.',
+        tradeoff:
+            'The document model and proprietary APIs can increase migration cost '
+            'and complicate relational data.',
+      ),
+    );
+  }
+
+  // 6. Web deployment
+  if (_containsAny(combinedText, const [
+        'web',
+        'frontend',
+        'dashboard',
+        'saas',
+        'browser',
+        'portal',
+        'api',
+      ]) ||
+      result.length < 3) {
+    addCandidate(
+      ToolRecommendation(
+        name: 'Vercel',
+        category: 'Web deployment',
+        rationale:
+            'It offers a straightforward deployment path if the $projectType '
+            'includes a web client or API; the stated priority is $context.',
+        tradeoff:
+            'It only addresses web deployment, and usage-based limits and '
+            'platform coupling should be reviewed.',
+      ),
+    );
+  }
+
+  // Fallback candidates to ensure between 3 and 6 tools
+  if (result.length < 3) {
+    addCandidate(
+      ToolRecommendation(
+        name: 'Firebase',
+        category: 'Managed app backend',
+        rationale:
+            'It provides managed authentication and data services for a '
+            '$projectType, with $context as the known constraint.',
+        tradeoff:
+            'The document model and proprietary APIs can increase migration '
+            'cost and complicate relational data.',
+      ),
+    );
+  }
+  if (result.length < 3) {
+    addCandidate(
+      ToolRecommendation(
+        name: 'Sentry',
+        category: 'Error monitoring',
+        rationale:
+            'It helps surface crashes and runtime errors early in a '
+            '$projectType, especially when working within $context.',
+        tradeoff:
+            'It does not replace operational telemetry, and event volume can '
+            'affect cost and data-retention choices.',
+      ),
+    );
+  }
+
+  return result;
 }
 
 bool _containsAny(String value, List<String> terms) =>
@@ -691,3 +1041,93 @@ String _budgetAcknowledgment(Budget? budget) {
 
 String _formatAmount(double amount) =>
     amount == amount.roundToDouble() ? amount.toStringAsFixed(0) : '$amount';
+
+/// True when the project description calls for a language model. Matches
+/// whole words for short terms, so "email" or "maintain" don't count as "ai".
+bool _mentionsAiModel(String text) {
+  const phrases = [
+    'llm',
+    'gpt',
+    'chatbot',
+    'language model',
+    'genai',
+    'generative',
+    'openai',
+    'groq',
+    'claude',
+    'gemini',
+  ];
+  if (_containsAny(text, phrases)) return true;
+  return RegExp(r'\b(ai|agent|agents|assistant|copilot)\b').hasMatch(text);
+}
+
+/// Result of checking an AI's picks: [picks] when accepted, else [problem]
+/// says why in plain words.
+class AiPickCheck {
+  const AiPickCheck.accepted(List<ToolRecommendation> this.picks)
+    : problem = null;
+  const AiPickCheck.rejected(String this.problem) : picks = null;
+
+  final List<ToolRecommendation>? picks;
+  final String? problem;
+}
+
+/// Lower-case letters and digits only, with any "(...)" removed, so
+/// "Supabase (Postgres)", "supabase" and "Trigger.dev" match "Trigger dev".
+String _toolKey(String name) => name
+    .toLowerCase()
+    .replaceAll(RegExp(r'\(.*?\)'), '')
+    .replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+/// Keeps the AI's picks that are in the catalogue (using the catalogue's
+/// spelling), skipping unknown names and duplicates. Accepts the answer when
+/// at least 3 usable picks remain, keeping the first 6.
+AiPickCheck checkAiPicks(
+  List<ToolRecommendation> picks,
+  Map<String, ToolPriceEstimate> catalogue,
+) {
+  final byKey = {for (final name in catalogue.keys) _toolKey(name): name};
+  final seen = <String>{};
+  final accepted = <ToolRecommendation>[];
+  final unknown = <String>[];
+  for (final pick in picks) {
+    final name = byKey[_toolKey(pick.name)];
+    if (name == null) {
+      unknown.add(pick.name.trim());
+      continue;
+    }
+    if (!seen.add(name)) continue;
+    if (pick.rationale.trim().isEmpty || pick.tradeoff.trim().isEmpty) {
+      continue;
+    }
+    final catalogueCategory = catalogue[name]!.category;
+    accepted.add(
+      ToolRecommendation(
+        name: name,
+        category: catalogueCategory.isNotEmpty
+            ? catalogueCategory
+            : (pick.category.trim().isNotEmpty ? pick.category.trim() : 'Tool'),
+        rationale: pick.rationale.trim(),
+        tradeoff: pick.tradeoff.trim(),
+      ),
+    );
+  }
+  if (accepted.length >= 3) {
+    return AiPickCheck.accepted(accepted.take(6).toList(growable: false));
+  }
+  if (picks.isEmpty) {
+    return const AiPickCheck.rejected('the AI returned no tools');
+  }
+  final detail = unknown.isEmpty
+      ? ''
+      : '; not in the catalogue: ${unknown.take(3).join(', ')}';
+  return AiPickCheck.rejected(
+    'the AI gave only ${accepted.length} usable tools$detail',
+  );
+}
+
+/// [checkAiPicks] as a plain list, or null when rejected.
+List<ToolRecommendation>? validateAiPicks(
+  List<ToolRecommendation> picks,
+  Map<String, ToolPriceEstimate> catalogue,
+) => checkAiPicks(picks, catalogue).picks;
