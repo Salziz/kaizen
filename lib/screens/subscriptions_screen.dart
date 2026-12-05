@@ -90,7 +90,7 @@ class SubscriptionsScreenState extends State<SubscriptionsScreen> {
         SizedBox(height: 6),
         Text(
           'Open a project, mark the tools you are going with, and tap '
-          '"Track these tools". Kaizen then keeps an eye on what they cost, '
+          '"Track tools". Kaizen then keeps an eye on what they cost, '
           'when they renew and when a price changes.',
           style: TextStyle(color: KColors.muted, fontSize: 14, height: 1.4),
         ),
@@ -393,12 +393,16 @@ class _EditSubscriptionSheetState extends State<_EditSubscriptionSheet> {
 
   TrackedSubscription _updated() {
     final d = int.tryParse(_day.text);
+    final cost = double.tryParse(_cost.text);
+    // A cost the person typed that differs from the plan we guessed means
+    // they are on some other plan, so stop naming the old one.
+    final samePlan = cost == s.monthlyCost;
     return TrackedSubscription(
       id: s.id,
       projectTitle: s.projectTitle,
       toolName: s.toolName,
-      planName: s.planName,
-      monthlyCost: double.tryParse(_cost.text),
+      planName: samePlan ? s.planName : null,
+      monthlyCost: cost,
       currency: s.currency,
       priceWhenTracked: s.priceWhenTracked,
       billingDay: d != null && d >= 1 && d <= 31 ? d : null,

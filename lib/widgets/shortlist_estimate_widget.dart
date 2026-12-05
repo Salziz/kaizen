@@ -668,7 +668,7 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                 key: const Key('track_stack_button'),
                 onPressed: _trackChosen,
                 icon: const Icon(Icons.notifications_active_outlined, size: 18),
-                label: const Text('Track these tools'),
+                label: const Text('Track tools'),
                 style: FilledButton.styleFrom(
                   backgroundColor: KColors.accent,
                   foregroundColor: KColors.onAccent,

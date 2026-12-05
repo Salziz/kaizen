@@ -74,6 +74,7 @@ class _ChatScreenState extends State<ChatScreen>
   void initState() {
     super.initState();
     _currentProject = widget.project;
+    _scrollController.addListener(_hidePillAtBottom);
     _voiceInput = widget.voiceInput ?? SpeechToTextVoiceInput();
     _store = ConversationStore(projectId: widget.project?.id);
     _ownsController = widget.controller == null;
@@ -440,6 +441,14 @@ class _ChatScreenState extends State<ChatScreen>
     setState(() {});
   }
 
+  /// The "new reply" pill goes away once the person reaches the bottom,
+  /// however they got there.
+  void _hidePillAtBottom() {
+    if (_showNewReplyPill && _isAtBottom()) {
+      setState(() => _showNewReplyPill = false);
+    }
+  }
+
   bool _isAtBottom() {
     if (!_scrollController.hasClients) {
       return true;
@@ -449,7 +458,9 @@ class _ChatScreenState extends State<ChatScreen>
   }
 
   void _scrollToBottom() {
-    _showNewReplyPill = false;
+    if (_showNewReplyPill && mounted) {
+      setState(() => _showNewReplyPill = false);
+    }
     if (!_scrollController.hasClients) {
       return;
     }
@@ -662,6 +673,7 @@ class _ChatScreenState extends State<ChatScreen>
       unawaited(_voiceInput.stop());
     }
     WidgetsBinding.instance.removeObserver(this);
+    _scrollController.removeListener(_hidePillAtBottom);
     _controller.removeListener(_onControllerChanged);
     if (_ownsController) {
       _controller.dispose();
