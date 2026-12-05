@@ -40,7 +40,14 @@ class ShortlistEstimateWidget extends StatefulWidget {
     this.onShareSummary,
     this.loadAiModels,
     this.subscriptionStore,
+    this.onEstimateChanged,
   });
+
+  /// Told the ticked tools (in shortlist order) and the monthly total
+  /// (null when unknown) whenever either changes, e.g. to update the
+  /// project card.
+  final void Function(List<String> tools, double? monthlyTotal)?
+  onEstimateChanged;
 
   /// Where "Track these tools" saves. Defaults to the device store.
   final SubscriptionStore? subscriptionStore;
@@ -386,6 +393,7 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
       sales: _sales,
       aiModel: _aiModel,
     );
+    _reportEstimate(estimate.total);
 
     final isAllRecurring =
         estimate.contributions.isNotEmpty &&
@@ -682,12 +690,28 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
     );
   }
 
+  String? _lastReported;
+
+  void _reportEstimate(double? total) {
+    final callback = widget.onEstimateChanged;
+    if (callback == null) return;
+    final tools = _chosenInOrder;
+    final key = '${tools.join('|')}=$total';
+    if (key == _lastReported) return;
+    _lastReported = key;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) callback(tools, total);
+    });
+  }
+
   List<String> get _chosenInOrder => widget.shortlist.recommendations
       .map((r) => r.name)
       .where(_markedTools.contains)
       .toList();
 
   void _openDiagram() {
+    // Otherwise the model search field takes focus again on the way back.
+    FocusManager.instance.primaryFocus?.unfocus();
     final diagram = buildStackDiagram(
       appLabel: widget.projectTitle,
       shortlist: widget.shortlist,
@@ -712,6 +736,7 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
   }
 
   Future<void> _trackChosen() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final store = widget.subscriptionStore ?? SubscriptionStore();
     final existing = await store.load();
     final already = {
@@ -906,7 +931,11 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                         );
                   return matches.take(30);
                 },
-                onSelected: (model) => setState(() => _aiModel = model),
+                onSelected: (model) {
+                  // Close the keyboard and the list once a model is picked.
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  setState(() => _aiModel = model);
+                },
                 fieldViewBuilder:
                     (context, controller, focusNode, onFieldSubmitted) {
                       return TextField(

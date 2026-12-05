@@ -13,6 +13,7 @@ import '../services/conversation_store.dart';
 import '../services/recommendation_gate.dart';
 import '../services/shortlist_generator.dart';
 import '../services/voice_input.dart';
+import '../services/stack_summary.dart' show formatMoneyAmount;
 import '../widgets/shortlist_estimate_widget.dart';
 import '../widgets/groq_api_key_modal.dart';
 
@@ -96,6 +97,25 @@ class _ChatScreenState extends State<ChatScreen>
         _groqKeyChecked = true;
       });
     }
+  }
+
+  /// Keeps the project card on the home screen in step with the tools
+  /// ticked in the estimate and their monthly total.
+  void _onEstimateChanged(List<String> tools, double? monthlyTotal) {
+    final project = _currentProject;
+    if (project == null || tools.isEmpty) return;
+    unawaited(
+      _persistProjectUpdate(
+        project.copyWith(
+          tools: tools,
+          estimatedMonthlyCost: monthlyTotal == null
+              ? 'Unknown'
+              : '\$${formatMoneyAmount(monthlyTotal)}',
+          status: 'Architecture Ready',
+          updatedAt: DateTime.now(),
+        ),
+      ),
+    );
   }
 
   Future<void> _persistProjectUpdate(ProjectItem updated) async {
@@ -834,6 +854,7 @@ class _ChatScreenState extends State<ChatScreen>
           message: message,
           projectTitle: _currentProject?.title ?? widget.projectTitle,
           onShareSummary: _shareSummary,
+          onEstimateChanged: _onEstimateChanged,
         );
       },
     );
@@ -1077,7 +1098,11 @@ class _AssistantBlock extends StatelessWidget {
     required this.message,
     required this.projectTitle,
     required this.onShareSummary,
+    this.onEstimateChanged,
   });
+
+  final void Function(List<String> tools, double? monthlyTotal)?
+  onEstimateChanged;
 
   final ChatMessage message;
   final String projectTitle;
@@ -1099,6 +1124,7 @@ class _AssistantBlock extends StatelessWidget {
           shortlist: message.shortlist!,
           projectTitle: projectTitle,
           onShareSummary: onShareSummary,
+          onEstimateChanged: onEstimateChanged,
         ),
       );
     }

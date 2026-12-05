@@ -202,4 +202,73 @@ void main() {
     expect(resolveGroqModel('openai/gpt-oss-20b'), 'openai/gpt-oss-20b');
     expect(GroqReplyService(apiKey: 'k').model, 'openai/gpt-oss-120b');
   });
+
+  test('asks again when the AI leaves a clearly described project untyped',
+      () async {
+    var calls = 0;
+    final client = MockClient((request) async {
+      calls++;
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      final hinted = (body['messages'] as List).length > 2;
+      final content = hinted
+          ? {
+              ..._facts,
+              'tools': [
+                {'name': 'OpenRouter', 'why': 'AI replies.', 'tradeoff': 'x'},
+                {'name': 'Supabase', 'why': 'Tickets.', 'tradeoff': 'y'},
+                {'name': 'Vercel', 'why': 'Widget.', 'tradeoff': 'z'},
+              ],
+            }
+          : {'projectType': null, 'budget': null, 'tools': <Object>[]};
+      return http.Response(
+        jsonEncode({
+          'choices': [
+            {
+              'message': {'content': jsonEncode(content)},
+            },
+          ],
+        }),
+        200,
+      );
+    });
+    final service = GroqReplyService(
+      apiKey: 'k',
+      catalogue: kToolPriceCatalogue,
+      client: client,
+    );
+    final result = await service.generateShortlistResult(
+      'Extract project facts from these user messages in order:\n'
+      '- An AI chatbot for customer support on my website, under 50 dollars a month',
+    );
+    expect(calls, 2);
+    expect(result.pickedBy, 'AI');
+    expect(result.recommendations.first.name, 'OpenRouter');
+  });
+
+  test('does not ask again for a message with no project in it', () async {
+    var calls = 0;
+    final service = GroqReplyService(
+      apiKey: 'k',
+      catalogue: kToolPriceCatalogue,
+      client: MockClient((_) async {
+        calls++;
+        return http.Response(
+          jsonEncode({
+            'choices': [
+              {
+                'message': {
+                  'content': jsonEncode({'projectType': null, 'tools': []}),
+                },
+              },
+            ],
+          }),
+          200,
+        );
+      }),
+    );
+    await service.generateShortlistResult(
+      'Extract project facts from these user messages in order:\n- hi',
+    );
+    expect(calls, 1);
+  });
 }

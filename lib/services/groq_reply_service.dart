@@ -4,6 +4,7 @@ import 'dart:io' as io;
 import 'package:http/http.dart' as http;
 
 import '../models/project_state.dart';
+import 'demo_fallback_service.dart';
 import 'shortlist_generator.dart';
 import 'catalogue_repository.dart';
 
@@ -130,6 +131,63 @@ class GroqReplyService {
       );
     }
 
+    var envelope = await _askForFacts(prompt);
+    var projectState = ProjectState.fromJson(envelope);
+
+    // The model sometimes reads "do not infer" too strictly and leaves the
+    // project type empty for a clear description such as "an AI chatbot
+    // for customer support". When simple keyword rules can see a project
+    // in the person's own words, ask once more with a nudge.
+    if (_isBlank(projectState.projectType)) {
+      final userWords = _userWords(prompt);
+      final ruleType = DemoFallbackService.extractDemoFacts(
+        userWords,
+      ).projectType;
+      if (ruleType != null) {
+        final retry = await _askForFacts(
+          prompt,
+          hint:
+              'The user has described what they want to build, so '
+              'projectType must not be null: use a short phrase from their '
+              'description.',
+        );
+        final retried = ProjectState.fromJson(retry);
+        if (!_isBlank(retried.projectType)) {
+          envelope = retry;
+          projectState = retried;
+        }
+      }
+    }
+
+    return generateShortlist(
+      projectState,
+      priceEstimates: catalogue,
+      aiPicks:
+          parseAiPicks(
+            envelope['tools'] ??
+                envelope['recommendations'] ??
+                envelope['shortlist'],
+          ) ??
+          (envelope.containsKey('projectType') ? const [] : null),
+    );
+  }
+
+  static bool _isBlank(String? value) => value == null || value.trim().isEmpty;
+
+  /// The person's own messages, without the chat controller's preamble.
+  static String _userWords(String prompt) {
+    final lines = prompt
+        .split('\n')
+        .where((line) => line.startsWith('- '))
+        .map((line) => line.substring(2));
+    final joined = lines.join(' ').trim();
+    return joined.isEmpty ? prompt : joined;
+  }
+
+  Future<Map<String, dynamic>> _askForFacts(
+    String prompt, {
+    String? hint,
+  }) async {
     final response = await _client.post(
       _endpoint,
       headers: {
@@ -140,6 +198,7 @@ class GroqReplyService {
         'model': model,
         'messages': [
           {'role': 'system', 'content': buildSystemPrompt(catalogue)},
+          if (hint != null) {'role': 'system', 'content': hint},
           {'role': 'user', 'content': prompt},
         ],
         'response_format': {'type': 'json_object'},
@@ -190,18 +249,7 @@ class GroqReplyService {
       );
     }
 
-    final projectState = ProjectState.fromJson(envelope);
-    return generateShortlist(
-      projectState,
-      priceEstimates: catalogue,
-      aiPicks:
-          parseAiPicks(
-            envelope['tools'] ??
-                envelope['recommendations'] ??
-                envelope['shortlist'],
-          ) ??
-          (envelope.containsKey('projectType') ? const [] : null),
-    );
+    return envelope;
   }
 }
 

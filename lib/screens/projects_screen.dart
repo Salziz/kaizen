@@ -46,6 +46,25 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     }
   }
 
+  /// Sum of every project's monthly estimate. Projects whose cost is
+  /// unknown are left out, and the label says so with a "+".
+  String _totalBurnLabel() {
+    var total = 0.0;
+    var unknown = false;
+    for (final p in _projects) {
+      final value = double.tryParse(
+        p.estimatedMonthlyCost.replaceAll(RegExp(r'[^0-9.]'), ''),
+      );
+      if (value == null) {
+        unknown = true;
+      } else {
+        total += value;
+      }
+    }
+    final rounded = total.round();
+    return '\$$rounded${unknown ? '+' : ''}/mo';
+  }
+
   Future<void> _loadProjects() async {
     final raw = await _preferences.getString('saved_projects');
     if (raw != null && raw.isNotEmpty) {
@@ -533,7 +552,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           ),
           Container(height: 24, width: 1, color: const Color(0xFF2A2D35)),
           Expanded(
-            child: _buildStatItem('EST. BURN', '~\$208/mo', Colors.white),
+            child: _buildStatItem('EST. BURN', _totalBurnLabel(), Colors.white),
           ),
           Container(height: 24, width: 1, color: const Color(0xFF2A2D35)),
           Expanded(
@@ -896,7 +915,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                             ),
                           ),
                           Text(
-                            '${project.estimatedMonthlyCost}/mo',
+                            project.estimatedMonthlyCost == 'Unknown'
+                                ? 'Unknown'
+                                : '${project.estimatedMonthlyCost}/mo',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 13,
