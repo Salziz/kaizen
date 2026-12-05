@@ -32,5 +32,24 @@ void main() {
       expect(result.canRecommend, isFalse);
       expect(result.toReplyText(), contains('What are you building?'));
     });
+
+    test('an AI chatbot gets OpenRouter, not a plain messaging stack', () {
+      final result = DemoFallbackService.generateShortlistResult(
+        'an ai chatbot for customer support',
+      );
+      final names = result.recommendations.map((r) => r.name).toList();
+      expect(names, contains('OpenRouter'));
+      expect(names, isNot(contains('Stream Chat')));
+    });
+
+    test('a chat app without AI does not get OpenRouter', () {
+      final result = DemoFallbackService.generateShortlistResult(
+        'a messaging app for my football team on android',
+      );
+      expect(
+        result.recommendations.map((r) => r.name),
+        isNot(contains('OpenRouter')),
+      );
+    });
   });
 }

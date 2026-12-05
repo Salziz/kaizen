@@ -30,6 +30,9 @@ class DemoFallbackService {
         lower.contains('store') ||
         lower.contains('cart')) {
       projectType = 'Storefront';
+    } else if (_mentionsAi(lower)) {
+      // Checked before "chat" so an AI chatbot isn't read as a messaging app.
+      projectType = 'AI Agent';
     } else if (lower.contains('chat') ||
         lower.contains('messaging') ||
         lower.contains('social') ||
@@ -81,6 +84,9 @@ class DemoFallbackService {
     if (lower.contains('payment') || lower.contains('stripe') || lower.contains('checkout')) {
       features.add('payments');
     }
+    if (_mentionsAi(lower)) {
+      features.add('AI model');
+    }
     if (lower.contains('memory') || lower.contains('vector') || lower.contains('pgvector')) {
       features.add('vector memory');
     }
@@ -129,5 +135,15 @@ class DemoFallbackService {
       platforms: platforms,
       features: features,
     );
+  }
+
+  /// True when the prompt asks for a language model. Short words are matched
+  /// whole, so "email" or "maintain" don't count as "ai".
+  static bool _mentionsAi(String lower) {
+    const phrases = ['chatbot', 'chat bot', 'llm', 'gpt', 'language model',
+        'genai', 'generative', 'openai', 'groq', 'claude', 'gemini'];
+    if (phrases.any(lower.contains)) return true;
+    return RegExp(r'\b(ai|a\.i\.|agent|agents|assistant|copilot)\b')
+        .hasMatch(lower);
   }
 }
