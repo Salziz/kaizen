@@ -52,7 +52,16 @@ class ToolPriceEstimate {
     this.plans = const [],
     this.transactionFee,
     this.tokenPriced = false,
+    this.category = '',
+    this.summary = '',
   });
+
+  /// What kind of tool this is, e.g. "Authentication". Shown to the AI so it
+  /// can choose between tools, and used as the shortlist category.
+  final String category;
+
+  /// One line on what the tool does, for the AI choosing the shortlist.
+  final String summary;
 
   /// Self-serve plans, cheapest first. When present, the usage ladder picks
   /// the cheapest plan that covers the usage, instead of [monthlyAmount]
@@ -170,6 +179,8 @@ class ToolPriceEstimate {
             : TransactionFee.fromJson(
                 json['transactionFee'] as Map<String, dynamic>),
         tokenPriced: json['tokenPriced'] as bool? ?? false,
+        category: json['category'] as String? ?? '',
+        summary: json['summary'] as String? ?? '',
       );
 
   Map<String, dynamic> toJson() => {
@@ -185,6 +196,8 @@ class ToolPriceEstimate {
         if (plans.isNotEmpty) 'plans': plans.map((p) => p.toJson()).toList(),
         if (transactionFee != null) 'transactionFee': transactionFee!.toJson(),
         if (tokenPriced) 'tokenPriced': true,
+        if (category.isNotEmpty) 'category': category,
+        if (summary.isNotEmpty) 'summary': summary,
       };
 }
 
@@ -264,9 +277,14 @@ class ShortlistResult {
 /// Produces a small, deterministic starter shortlist from explicit project
 /// facts. Optional price estimates support fit/break comparisons, but are not
 /// live pricing and must be verified before users rely on them.
+///
+/// [aiPicks] are tools an AI chose for this prompt, with its own reasons.
+/// They are used when [validateAiPicks] accepts them; otherwise the
+/// rule-based picks are used, so a bad AI answer never reaches the user.
 ShortlistResult generateShortlist(
   ProjectState state, {
   Map<String, ToolPriceEstimate> priceEstimates = const {},
+  List<ToolRecommendation>? aiPicks,
 }) {
   final gate = evaluateRecommendationGate(state);
   if (!gate.canRecommend) {
@@ -276,13 +294,17 @@ ShortlistResult generateShortlist(
   final projectType = state.projectType!.trim();
   final budget = state.budget?.isValid == true ? state.budget : null;
   final context = _statedContext(state, budget);
-  final candidates = enforceShortlistBounds(
-    _recommendationsFor(
-      projectType: projectType,
-      context: context,
-      state: state,
-    ),
-  );
+  final validAiPicks = aiPicks == null
+      ? null
+      : validateAiPicks(aiPicks, priceEstimates);
+  final candidates = validAiPicks ??
+      enforceShortlistBounds(
+        _recommendationsFor(
+          projectType: projectType,
+          context: context,
+          state: state,
+        ),
+      );
   final combinedMonthlyCosts = _combinedMonthlyCosts(
     candidates,
     priceEstimates,
@@ -293,9 +315,11 @@ ShortlistResult generateShortlist(
           name: recommendation.name,
           category: recommendation.category,
           rationale: recommendation.rationale,
-          tradeoff:
-              '${recommendation.tradeoff} For this project, weigh that against '
-              '$context.',
+          // AI reasons are already written for this project.
+          tradeoff: validAiPicks != null
+              ? recommendation.tradeoff
+              : '${recommendation.tradeoff} For this project, weigh that '
+                  'against $context.',
           budgetAssessment: _budgetAssessment(
             budget: budget,
             estimate: priceEstimates[recommendation.name],
@@ -972,4 +996,37 @@ bool _mentionsAiModel(String text) {
       'generative', 'openai', 'groq', 'claude', 'gemini'];
   if (_containsAny(text, phrases)) return true;
   return RegExp(r'\b(ai|agent|agents|assistant|copilot)\b').hasMatch(text);
+}
+
+/// Accepts an AI's tool picks only if every name is in the catalogue (the
+/// catalogue's spelling is used), names are unique, each has a reason and a
+/// tradeoff, and there are 3 to 6 of them. Returns null to reject.
+List<ToolRecommendation>? validateAiPicks(
+  List<ToolRecommendation> picks,
+  Map<String, ToolPriceEstimate> catalogue,
+) {
+  final byLowerName = {
+    for (final name in catalogue.keys) name.toLowerCase(): name,
+  };
+  final seen = <String>{};
+  final accepted = <ToolRecommendation>[];
+  for (final pick in picks) {
+    final name = byLowerName[pick.name.trim().toLowerCase()];
+    if (name == null) return null; // invented or misspelled tool
+    if (!seen.add(name)) continue; // duplicate: keep the first
+    if (pick.rationale.trim().isEmpty || pick.tradeoff.trim().isEmpty) {
+      return null;
+    }
+    final catalogueCategory = catalogue[name]!.category;
+    accepted.add(ToolRecommendation(
+      name: name,
+      category: catalogueCategory.isNotEmpty
+          ? catalogueCategory
+          : (pick.category.trim().isNotEmpty ? pick.category.trim() : 'Tool'),
+      rationale: pick.rationale.trim(),
+      tradeoff: pick.tradeoff.trim(),
+    ));
+  }
+  if (accepted.length < 3 || accepted.length > 6) return null;
+  return accepted;
 }

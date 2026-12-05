@@ -1,5 +1,5 @@
 {
-  "reviewed": "2026-12-02",
+  "reviewed": "2026-12-05",
   "currency": "USD",
   "tools": {
     "Supabase": {
@@ -22,7 +22,9 @@
           "includes": "8 GB disk, 100,000 monthly active users, 250 GB egress; usage beyond that is billed",
           "maxRequests": null
         }
-      ]
+      ],
+      "category": "Database and backend",
+      "summary": "Postgres database with auth, storage, edge functions and realtime."
     },
     "Firebase": {
       "monthlyAmount": 0.0,
@@ -38,7 +40,9 @@
           "includes": "50,000 reads and 20,000 writes a day, 1 GiB stored, 50,000 monthly active users for auth",
           "maxRequests": null
         }
-      ]
+      ],
+      "category": "Database and backend",
+      "summary": "Google's app backend: document database, auth, hosting, push messaging."
     },
     "Vercel": {
       "monthlyAmount": 0.0,
@@ -60,7 +64,9 @@
           "includes": "$20 of usage credit a month, then pay as you go",
           "maxRequests": null
         }
-      ]
+      ],
+      "category": "Web hosting",
+      "summary": "Hosting for web front ends and serverless functions, best with Next.js."
     },
     "Stripe": {
       "monthlyAmount": 0.0,
@@ -78,7 +84,9 @@
       "transactionFee": {
         "percent": 0.029,
         "fixedPerSale": 0.3
-      }
+      },
+      "category": "Payments",
+      "summary": "Card payments and subscriptions worldwide (not available to Nigerian businesses directly)."
     },
     "Shopify": {
       "monthlyAmount": 39.0,
@@ -86,7 +94,9 @@
       "basis": "Basic plan at monthly billing ($29 a month if billed yearly). Card payments through Shopify Payments are 2.9% + 30¢ on top.",
       "sourceUrl": "https://www.shopify.com/pricing",
       "lastChecked": "2026-12-02",
-      "isRecurring": true
+      "isRecurring": true,
+      "category": "Storefront",
+      "summary": "Hosted online store with products, cart, checkout and admin."
     },
     "Sentry": {
       "monthlyAmount": 0.0,
@@ -102,7 +112,9 @@
           "includes": "1 user, 5,000 errors, 5M spans, 50 replays a month",
           "maxRequests": null
         }
-      ]
+      ],
+      "category": "Error monitoring",
+      "summary": "Crash reports, error tracking and performance traces."
     },
     "Unity Gaming Services": {
       "monthlyAmount": 0.0,
@@ -118,7 +130,9 @@
           "includes": "50,000 monthly active users, 1M Cloud Code invocations",
           "maxRequests": null
         }
-      ]
+      ],
+      "category": "Game backend",
+      "summary": "Game analytics, cloud save, cloud code and multiplayer services."
     },
     "Stream Chat": {
       "monthlyAmount": 0.0,
@@ -140,7 +154,9 @@
           "includes": "10,000 monthly active users, 2M API calls a month",
           "maxRequests": null
         }
-      ]
+      ],
+      "category": "Chat",
+      "summary": "Ready-made in-app chat with channels, threads and moderation."
     },
     "Trigger.dev": {
       "monthlyAmount": 0.0,
@@ -162,7 +178,9 @@
           "includes": "$10 usage credit, 50 concurrent runs, 100 schedules",
           "maxRequests": null
         }
-      ]
+      ],
+      "category": "Background jobs",
+      "summary": "Background jobs, schedules and long-running workflows."
     },
     "OpenRouter": {
       "monthlyAmount": 0.0,
@@ -172,7 +190,528 @@
       "lastChecked": "2026-12-02",
       "knownLimitation": "Pick a model to work out the cost.",
       "isRecurring": true,
-      "tokenPriced": true
+      "tokenPriced": true,
+      "category": "AI model API",
+      "summary": "One API for hundreds of language models, billed per token."
+    },
+    "Neon": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free plan (100 compute-hours, 1 GB per project). Kaizen assumes it covers up to 10,000 requests a month; above that Neon bills by usage, so the cost reads as unknown.",
+      "sourceUrl": "https://neon.com/pricing",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Free",
+          "monthlyAmount": 0.0,
+          "includes": "100 compute-hours, 1 GB storage, 5 GB egress per project",
+          "maxRequests": 10000
+        }
+      ],
+      "category": "Database",
+      "summary": "Serverless Postgres that scales to zero, with database branching."
+    },
+    "MongoDB Atlas": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free M0 cluster (512 MB) up to 10,000 requests a month; above that Flex, which is usage-based and capped at $30 a month, taken at its cap.",
+      "sourceUrl": "https://www.mongodb.com/pricing",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Free (M0)",
+          "monthlyAmount": 0.0,
+          "includes": "512 MB storage",
+          "maxRequests": 10000
+        },
+        {
+          "name": "Flex",
+          "monthlyAmount": 30.0,
+          "includes": "5 GB storage; usage-based, capped at $30 a month",
+          "maxRequests": null
+        }
+      ],
+      "category": "Database",
+      "summary": "Hosted MongoDB document database."
+    },
+    "Convex": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free & Starter includes 1M function calls a month; Kaizen assumes at most 10 calls per request, so it covers every rung.",
+      "sourceUrl": "https://www.convex.dev/pricing",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Free & Starter",
+          "monthlyAmount": 0.0,
+          "includes": "1M function calls, 0.5 GB database, 1 GB files",
+          "maxRequests": null
+        }
+      ],
+      "category": "Database and backend",
+      "summary": "Reactive TypeScript backend: database, functions and realtime sync."
+    },
+    "Turso": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free plan: 500M rows read and 10M written a month, which covers every rung.",
+      "sourceUrl": "https://turso.tech/pricing",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Free",
+          "monthlyAmount": 0.0,
+          "includes": "5 GB storage, 500M rows read, 10M rows written a month",
+          "maxRequests": null
+        }
+      ],
+      "category": "Database",
+      "summary": "Hosted SQLite (libSQL) with embedded replicas for mobile and edge."
+    },
+    "Clerk": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Hobby is free up to 50,000 monthly retained users per app, which covers every rung.",
+      "sourceUrl": "https://clerk.com/pricing",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Hobby",
+          "monthlyAmount": 0.0,
+          "includes": "50,000 monthly retained users; no MFA or passkeys",
+          "maxRequests": null
+        }
+      ],
+      "category": "Authentication",
+      "summary": "Drop-in sign-up, login and user management with prebuilt UI."
+    },
+    "Auth0": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free plan up to 25,000 monthly active users, which covers every rung.",
+      "sourceUrl": "https://auth0.com/pricing",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Free",
+          "monthlyAmount": 0.0,
+          "includes": "25,000 monthly active users, 1 custom domain",
+          "maxRequests": null
+        }
+      ],
+      "category": "Authentication",
+      "summary": "Enterprise-grade login, social sign-in and single sign-on."
+    },
+    "Netlify": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free (300 usage credits) up to 10,000 requests a month; Kaizen assumes 100,000 needs Personal at $9 a month.",
+      "sourceUrl": "https://www.netlify.com/pricing/",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Free",
+          "monthlyAmount": 0.0,
+          "includes": "300 usage credits a month; site pauses at the limit",
+          "maxRequests": 10000
+        },
+        {
+          "name": "Personal",
+          "monthlyAmount": 9.0,
+          "includes": "1,000 usage credits a month",
+          "maxRequests": null
+        }
+      ],
+      "category": "Web hosting",
+      "summary": "Hosting for static sites and web apps with forms and functions."
+    },
+    "Render": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Hobby workspace is free, plus compute: one 1 CPU / 2 GB instance is $25 a month.",
+      "sourceUrl": "https://render.com/pricing",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Hobby + 1 CPU instance",
+          "monthlyAmount": 25.0,
+          "includes": "1 CPU / 2 GB service, 5 GB bandwidth",
+          "maxRequests": null
+        }
+      ],
+      "category": "App hosting",
+      "summary": "Hosting for backend services, workers and Postgres."
+    },
+    "Railway": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free ($5 credit, services sleep) up to 1,000 requests a month, Hobby ($5 minimum) up to 10,000. Above that it is billed by usage, so the cost reads as unknown.",
+      "sourceUrl": "https://railway.com/pricing",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Free",
+          "monthlyAmount": 0.0,
+          "includes": "$5 usage credit; services sleep when idle",
+          "maxRequests": 1000
+        },
+        {
+          "name": "Hobby",
+          "monthlyAmount": 5.0,
+          "includes": "$5 minimum usage, includes $5 credit",
+          "maxRequests": 10000
+        }
+      ],
+      "category": "App hosting",
+      "summary": "Deploy backends and databases from a repo, billed by usage."
+    },
+    "Fly.io": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free includes $5 of usage a month; Kaizen assumes that covers up to 10,000 requests. Above that it is pay as you go, so the cost reads as unknown.",
+      "sourceUrl": "https://fly.io/pricing/",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Free",
+          "monthlyAmount": 0.0,
+          "includes": "$5 of usage a month, up to 3 machines",
+          "maxRequests": 10000
+        }
+      ],
+      "category": "App hosting",
+      "summary": "Run app servers close to users worldwide, billed by usage."
+    },
+    "Expo": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free (15 Android and 15 iOS builds, 1,000 update users a month) up to 10,000 requests; Starter at $19 a month above that.",
+      "sourceUrl": "https://expo.dev/pricing",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Free",
+          "monthlyAmount": 0.0,
+          "includes": "15 Android + 15 iOS builds, 1,000 MAU updates",
+          "maxRequests": 10000
+        },
+        {
+          "name": "Starter",
+          "monthlyAmount": 19.0,
+          "includes": "$45 build credit, 3,000 MAU updates",
+          "maxRequests": null
+        }
+      ],
+      "category": "Mobile builds",
+      "summary": "Build, submit and update React Native apps in the cloud (EAS)."
+    },
+    "Codemagic": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free: 500 macOS build minutes a month, enough for a small team at every rung.",
+      "sourceUrl": "https://codemagic.io/pricing/",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Free",
+          "monthlyAmount": 0.0,
+          "includes": "500 macOS M2 minutes a month, 1 parallel build",
+          "maxRequests": null
+        }
+      ],
+      "category": "Mobile builds",
+      "summary": "CI/CD for Flutter and native apps, with macOS build machines."
+    },
+    "RevenueCat": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free until $2,500 of monthly tracked revenue, then 1% of all tracked revenue.",
+      "sourceUrl": "https://www.revenuecat.com/pricing/",
+      "lastChecked": "2026-12-05",
+      "knownLimitation": "Depends on your in-app revenue: free under $2,500 a month, then 1% of it.",
+      "isRecurring": true,
+      "isPriceUnknown": true,
+      "category": "In-app subscriptions",
+      "summary": "In-app purchases and subscriptions across iOS and Android."
+    },
+    "OneSignal": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free: unlimited push for up to 1,000 monthly active users; Kaizen assumes that covers up to 10,000 requests. Above that Growth is $19 plus per-user fees, so it reads as unknown.",
+      "sourceUrl": "https://onesignal.com/pricing",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Free",
+          "monthlyAmount": 0.0,
+          "includes": "Push for 1,000 monthly active users, 10,000 emails",
+          "maxRequests": 10000
+        }
+      ],
+      "category": "Push notifications",
+      "summary": "Push notifications, in-app messages and email for apps."
+    },
+    "Paystack": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "No monthly fee. Local payments cost 1.5% + NGN 100 (NGN 100 waived under NGN 2,500, fee capped at NGN 2,000); international cards 3.9% + NGN 100.",
+      "sourceUrl": "https://paystack.com/pricing",
+      "lastChecked": "2026-12-05",
+      "knownLimitation": "Fees are in naira (1.5% + NGN 100 per local sale, capped at NGN 2,000), so Kaizen does not add them to a USD total.",
+      "isRecurring": true,
+      "isPriceUnknown": true,
+      "category": "Payments",
+      "summary": "Card, bank and USSD payments for Nigeria and Africa, in naira."
+    },
+    "Paddle": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "No monthly fee; 5% + $0.50 per checkout transaction.",
+      "sourceUrl": "https://www.paddle.com/pricing",
+      "lastChecked": "2026-12-05",
+      "knownLimitation": "Depends on your sales: add how many sales you expect and their average value to work it out.",
+      "isRecurring": true,
+      "transactionFee": {
+        "percent": 0.05,
+        "fixedPerSale": 0.5
+      },
+      "category": "Payments",
+      "summary": "Merchant of record: handles payments, sales tax and invoicing for software."
+    },
+    "Resend": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free (3,000 emails a month). Kaizen assumes 1 email per 10 requests, so Free covers up to 10,000 requests and 100,000 needs Pro.",
+      "sourceUrl": "https://resend.com/pricing",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Free",
+          "monthlyAmount": 0.0,
+          "includes": "3,000 emails a month, 100 a day",
+          "maxRequests": 10000
+        },
+        {
+          "name": "Pro",
+          "monthlyAmount": 20.0,
+          "includes": "50,000 emails a month",
+          "maxRequests": null
+        }
+      ],
+      "category": "Email",
+      "summary": "Developer email API for sign-up, receipt and notification emails."
+    },
+    "Postmark": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free is 100 emails a month. Kaizen assumes 1 email per 10 requests, so Free covers 1,000 requests and Basic covers the rest.",
+      "sourceUrl": "https://postmarkapp.com/pricing",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Free",
+          "monthlyAmount": 0.0,
+          "includes": "100 emails a month",
+          "maxRequests": 1000
+        },
+        {
+          "name": "Basic",
+          "monthlyAmount": 15.0,
+          "includes": "10,000 emails a month",
+          "maxRequests": null
+        }
+      ],
+      "category": "Email",
+      "summary": "Transactional email known for fast, reliable delivery."
+    },
+    "PostHog": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free: 1M events and 5,000 session replays a month, which covers every rung.",
+      "sourceUrl": "https://posthog.com/pricing",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Free",
+          "monthlyAmount": 0.0,
+          "includes": "1M events, 5,000 recordings, 1M feature flag requests",
+          "maxRequests": null
+        }
+      ],
+      "category": "Product analytics",
+      "summary": "Product analytics, session replay, feature flags and A/B tests."
+    },
+    "Mixpanel": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free: up to 1M events a month, which covers every rung.",
+      "sourceUrl": "https://mixpanel.com/pricing/",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Free",
+          "monthlyAmount": 0.0,
+          "includes": "1M events, 10,000 session replays a month",
+          "maxRequests": null
+        }
+      ],
+      "category": "Product analytics",
+      "summary": "Event analytics with funnels, retention and cohorts."
+    },
+    "Algolia": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free up to 10,000 searches a month, then $0.50 per 1,000 on Grow. Kaizen assumes 1 search per request.",
+      "sourceUrl": "https://www.algolia.com/pricing/",
+      "lastChecked": "2026-12-05",
+      "variableRate": {
+        "freeAllowanceRequests": 10000,
+        "ratePerRequest": 0.0005,
+        "maxKnownRequests": null
+      },
+      "isRecurring": true,
+      "category": "Search",
+      "summary": "Hosted instant search with typo tolerance and ranking."
+    },
+    "Cloudinary": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free (25 credits a month) up to 10,000 requests; Kaizen assumes 100,000 needs Plus ($99 a month, $89 billed yearly).",
+      "sourceUrl": "https://cloudinary.com/pricing",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Free",
+          "monthlyAmount": 0.0,
+          "includes": "25 monthly credits",
+          "maxRequests": 10000
+        },
+        {
+          "name": "Plus",
+          "monthlyAmount": 99.0,
+          "includes": "225 monthly credits",
+          "maxRequests": null
+        }
+      ],
+      "category": "Images and video",
+      "summary": "Image and video upload, transformation and delivery."
+    },
+    "UploadThing": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free (2 GB) up to 10,000 requests; Kaizen assumes 100,000 needs the 100 GB plan.",
+      "sourceUrl": "https://uploadthing.com/pricing",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "2GB App",
+          "monthlyAmount": 0.0,
+          "includes": "2 GB storage, unlimited uploads",
+          "maxRequests": 10000
+        },
+        {
+          "name": "100GB App",
+          "monthlyAmount": 10.0,
+          "includes": "100 GB storage, private files",
+          "maxRequests": null
+        }
+      ],
+      "category": "File uploads",
+      "summary": "File uploads and storage for TypeScript apps."
+    },
+    "Pusher": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Sandbox is free: 200,000 messages a day and 100 concurrent connections, which covers every rung for a small app.",
+      "sourceUrl": "https://pusher.com/channels/pricing/",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Sandbox",
+          "monthlyAmount": 0.0,
+          "includes": "200,000 messages a day, 100 concurrent connections",
+          "maxRequests": null
+        }
+      ],
+      "category": "Realtime",
+      "summary": "Hosted WebSocket channels for live updates and presence."
+    },
+    "Pinecone": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Starter (free, 2 GB) up to 10,000 requests; Kaizen assumes 100,000 needs Builder.",
+      "sourceUrl": "https://www.pinecone.io/pricing/",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Starter",
+          "monthlyAmount": 0.0,
+          "includes": "2 GB storage, 1M read units a month",
+          "maxRequests": 10000
+        },
+        {
+          "name": "Builder",
+          "monthlyAmount": 20.0,
+          "includes": "10 GB storage, 2M read units a month",
+          "maxRequests": null
+        }
+      ],
+      "category": "Vector database",
+      "summary": "Vector database for AI search, RAG and recommendations."
+    },
+    "Sanity": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "Free: 20 seats, 10,000 documents and 250,000 API requests a month, which covers every rung.",
+      "sourceUrl": "https://www.sanity.io/pricing",
+      "lastChecked": "2026-12-05",
+      "isRecurring": true,
+      "plans": [
+        {
+          "name": "Free",
+          "monthlyAmount": 0.0,
+          "includes": "10,000 documents, 1M CDN and 250,000 API requests a month",
+          "maxRequests": null
+        }
+      ],
+      "category": "Content management",
+      "summary": "Headless CMS with a customizable editing studio."
+    },
+    "Mapbox": {
+      "monthlyAmount": 0.0,
+      "currency": "USD",
+      "basis": "50,000 web map loads a month free, then $5 per 1,000. Kaizen assumes 1 map load per request; above 100,000 the rate drops and is not modelled.",
+      "sourceUrl": "https://www.mapbox.com/pricing",
+      "lastChecked": "2026-12-05",
+      "variableRate": {
+        "freeAllowanceRequests": 50000,
+        "ratePerRequest": 0.005,
+        "maxKnownRequests": 100000
+      },
+      "isRecurring": true,
+      "category": "Maps",
+      "summary": "Custom maps, directions and geocoding for web and mobile."
     }
   }
 }

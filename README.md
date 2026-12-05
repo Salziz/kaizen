@@ -17,14 +17,14 @@ The projects shown in the screenshots are the sample workspaces the app seeds on
 ## Features
 
 - **Voice or text input.** Tap the mic and describe your project. The words appear in the composer so you can correct them before sending. Uses the platform's speech recogniser (Android, iOS, and Chrome on the web).
-- **Tailored shortlist.** Three to six tools with why each fits, its tradeoff and how it sits against your budget.
+- **AI-picked shortlist.** With a Groq key, the AI reads your prompt and picks three to six tools from a catalogue of 37 (databases, auth, hosting, mobile builds, payments including Paystack, email, analytics, search, maps, AI and more), explaining why each fits your project and its main downside. It can only pick tools in the catalogue, and Kaizen adds the prices itself, so the AI never makes up a number. If its answer doesn't check out, Kaizen falls back to its built-in rules.
 - **Upfront cost estimate.** Mark the tools you want and move along a fixed usage ladder (1k, 10k, 100k requests a month). Each tool's price comes from its real plans, so moving up the ladder switches, for example, Supabase from Free to Pro ($25). Unknown prices read "Unknown" and never become a made-up total.
 - **Per-sale fees worked out.** For payment tools like Stripe (2.9% + $0.30 per sale), enter your expected sales a month and average sale, and Kaizen calculates the fee exactly.
 - **Live AI model prices.** For AI projects Kaizen suggests OpenRouter and lets you pick from its live model list (read from OpenRouter's free public API, no key needed). The cost is worked out per token, assuming about 1,000 input and 300 output tokens per request. If the list can't be loaded, the cost stays "Unknown" rather than showing old numbers.
 - **Prices you can update without a release.** The price catalogue is hosted in this repo at [`catalogue/tool_prices.json`](catalogue/tool_prices.json). The app downloads it at launch, caches it for offline use, and falls back to the copy built into the app.
 - **Shareable stack summary.** One tap sends a plain-text summary of the chosen stack, costs, usage assumption and price-check dates to any app through the share sheet.
 - **Projects.** Each project keeps its own conversation, recommended tools and status.
-- **Works without a key.** With no Groq key, Kaizen uses a built-in, rule-based extractor over the same price catalogue, so the app still runs offline or in a demo. Add a key in the app (key icon) or at build time for live AI replies.
+- **Works without a key.** With no Groq key, Kaizen shows an "Offline mode" notice and uses simple built-in rules, so the app still runs offline or in a demo. Add a key in the app (key icon or **Add key**) or at build time for AI-picked shortlists.
 - **Honest failure.** When the phone cannot reach the service it says so and lets you retry without retyping.
 
 ## Core feature: Tool & Cost Recommendation
@@ -49,7 +49,7 @@ Voice input needs microphone permission (Android `RECORD_AUDIO`, iOS microphone 
 
 ## Updating prices
 
-All plan prices were checked against each provider's pricing page on 2026-12-02. To update them:
+All plan prices were checked against each provider's pricing page in December 2026; each tool records its own check date. To update them:
 
 1. Edit `lib/services/tool_price_catalogue.dart` (each tool lists its plans, what they include, and the source URL).
 2. Run `dart run tool/export_catalogue.dart` to regenerate `catalogue/tool_prices.json`.

@@ -75,7 +75,9 @@ class GroqReplyService {
     this.model = 'llama-3.3-70b-versatile',
     Uri? endpoint,
     http.Client? client,
-  })  : _endpoint = endpoint ??
+    Map<String, ToolPriceEstimate>? catalogue,
+  })  : _catalogue = catalogue,
+        _endpoint = endpoint ??
             Uri.parse('https://api.groq.com/openai/v1/chat/completions'),
         _client = client ?? _UnwrappingIOClient();
 
@@ -94,6 +96,10 @@ class GroqReplyService {
   final String model;
   final Uri _endpoint;
   final http.Client _client;
+  final Map<String, ToolPriceEstimate>? _catalogue;
+
+  Map<String, ToolPriceEstimate> get catalogue =>
+      _catalogue ?? CatalogueRepository.instance.catalogue;
 
   Future<String> generateReply(String prompt) async {
     final result = await generateShortlistResult(prompt);
@@ -119,24 +125,7 @@ class GroqReplyService {
         'messages': [
           {
             'role': 'system',
-            'content':
-                'Extract only facts the user explicitly stated about their '
-                'project. Do not recommend tools and do not infer missing '
-                'details. Return one JSON object with keys projectType '
-                '(string or null), budget (object with numeric amount, '
-                'currency string, hard boolean, and period "monthly", '
-                '"total", or "unspecified", or null), platforms (array of '
-                'strings), and features (array of strings). Use '
-                'null for unstated projectType or budget and empty arrays '
-                'for unstated platforms or features. If the user says tools '
-                'must be free, or otherwise states a hard zero-cost '
-                'requirement without a numeric figure, record budget as '
-                'amount 0, currency "USD" unless another currency was stated, '
-                'hard true, and period "unspecified". A stated free '
-                'constraint is a budget, not a feature. Record period '
-                '"monthly" or "total" only when explicitly stated; otherwise '
-                'use "unspecified". Leave budget null only when no cost '
-                'constraint was mentioned.',
+            'content': buildSystemPrompt(catalogue),
           },
           {'role': 'user', 'content': prompt},
         ],
@@ -191,7 +180,76 @@ class GroqReplyService {
     final projectState = ProjectState.fromJson(envelope);
     return generateShortlist(
       projectState,
-      priceEstimates: CatalogueRepository.instance.catalogue,
+      priceEstimates: catalogue,
+      aiPicks: parseAiPicks(envelope['tools']),
     );
   }
+}
+
+/// The system prompt: extract the stated facts, then choose 3 to 6 tools
+/// from the catalogue below and explain each for this project. Prices are
+/// never asked of the model; Kaizen adds them from the catalogue.
+String buildSystemPrompt(Map<String, ToolPriceEstimate> catalogue) {
+  final tools = StringBuffer();
+  for (final entry in catalogue.entries) {
+    final e = entry.value;
+    final category = e.category.isEmpty ? '' : ' [${e.category}]';
+    final summary = e.summary.isEmpty ? e.basis : e.summary;
+    final entryPrice = e.tokenPriced
+        ? 'pay per token'
+        : e.transactionFee != null
+            ? e.transactionFee!.label
+            : e.monthlyAmount == 0
+                ? 'free plan available'
+                : 'from ${e.currency} ${e.monthlyAmount.toStringAsFixed(0)}/month';
+    tools.writeln('- ${entry.key}$category: $summary ($entryPrice)');
+  }
+  return 'You help someone choose the tools to build their app.\n\n'
+      'STEP 1. Extract only facts the user explicitly stated, and do not '
+      'infer missing details. Use keys projectType (string or null), budget '
+      '(object with numeric amount, currency string, hard boolean, and '
+      'period "monthly", "total" or "unspecified", or null), platforms '
+      '(array of strings) and features (array of strings). Use null for an '
+      'unstated projectType or budget and empty arrays for unstated '
+      'platforms or features. If the user says tools must be free, or '
+      'states a hard zero-cost requirement without a figure, record budget '
+      'as amount 0, currency "USD" unless another was stated, hard true, '
+      'period "unspecified". A stated free constraint is a budget, not a '
+      'feature. '
+      'Record period "monthly" or "total" only when explicitly stated.\n\n'
+      'STEP 2. If projectType is not null, choose 3 to 6 tools for this '
+      'specific project ONLY from the catalogue below, spelled exactly as '
+      'listed. Pick what the project actually needs (for example auth, '
+      'payments, AI, email, maps) instead of a generic stack, prefer tools '
+      'that fit the stated budget and platforms, and do not pick two tools '
+      'that do the same job unless you say they are alternatives. For each '
+      'tool give: name, why (one or two sentences on why it fits THIS '
+      "project, naming the user's features) and tradeoff (one sentence on "
+      'the main downside for this project). Never state prices; the app '
+      'adds them. If projectType is null, return an empty tools array.\n\n'
+      'Return one JSON object with keys projectType, budget, platforms, '
+      'features and tools (array of objects with keys name, why, '
+      'tradeoff).\n\n'
+      'CATALOGUE:\n$tools';
+}
+
+/// Reads the model's "tools" array. Returns null when it is missing or
+/// malformed, which makes the shortlist fall back to the rule-based picks.
+List<ToolRecommendation>? parseAiPicks(Object? raw) {
+  if (raw is! List || raw.isEmpty) return null;
+  final picks = <ToolRecommendation>[];
+  for (final item in raw) {
+    if (item is! Map) return null;
+    final name = item['name'];
+    final why = item['why'];
+    final tradeoff = item['tradeoff'];
+    if (name is! String || why is! String || tradeoff is! String) return null;
+    picks.add(ToolRecommendation(
+      name: name,
+      category: '',
+      rationale: why,
+      tradeoff: tradeoff,
+    ));
+  }
+  return picks;
 }

@@ -320,11 +320,18 @@ void main() {
     test(
       'every plan-priced tool in kToolPriceCatalogue has confident pricing at every rung',
       () {
-        // Stripe (per sale) and OpenRouter (per token) need the user's
-        // sales or model choice first; they are covered by their own tests.
-        final deterministicTools = kToolPriceCatalogue.keys
-            .where((name) => name != 'Stripe' && name != 'OpenRouter')
+        // Per-sale, per-token and naira/revenue-priced tools need user input
+        // first, and some usage-billed tools are honestly unknown at the
+        // top rung; each says so in its basis. Every other tool must price.
+        final deterministicTools = kToolPriceCatalogue.entries
+            .where((e) =>
+                e.value.transactionFee == null &&
+                !e.value.tokenPriced &&
+                !e.value.isPriceUnknown &&
+                !e.value.basis.contains('reads as unknown'))
+            .map((e) => e.key)
             .toList();
+        expect(deterministicTools.length, greaterThan(25));
 
         final gaps = findCoverageGaps(
           allPossibleToolNames: deterministicTools,
