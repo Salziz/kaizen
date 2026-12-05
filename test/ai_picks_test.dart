@@ -193,4 +193,13 @@ void main() {
     final result = await service.generateShortlistResult('support chatbot');
     expect(result.pickedBy, 'Built-in rules (the AI returned no tools)');
   });
+
+  test('retired Llama models move to the current Groq default', () {
+    expect(resolveGroqModel(null), 'openai/gpt-oss-120b');
+    expect(resolveGroqModel(' '), 'openai/gpt-oss-120b');
+    expect(resolveGroqModel('llama-3.3-70b-versatile'), 'openai/gpt-oss-120b');
+    expect(resolveGroqModel('llama-3.1-8b-instant'), 'openai/gpt-oss-120b');
+    expect(resolveGroqModel('openai/gpt-oss-20b'), 'openai/gpt-oss-20b');
+    expect(GroqReplyService(apiKey: 'k').model, 'openai/gpt-oss-120b');
+  });
 }

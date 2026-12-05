@@ -66,11 +66,11 @@ flutter run -d <device-id> `
   --dart-define=GROQ_API_KEY=$env:GROQ_API_KEY
 ```
 
-The default model is `llama-3.3-70b-versatile`, Groq's premier open model.
+The default model is `openai/gpt-oss-120b`. Groq retired the Llama 3.x models for free and developer keys on 16 August 2026.
 Override it when needed with:
 
 ```powershell
-$env:GROQ_MODEL = "llama-3.3-70b-versatile"
+$env:GROQ_MODEL = "openai/gpt-oss-20b"
 ```
 
 The key is embedded in a development mobile build, so this approach is for

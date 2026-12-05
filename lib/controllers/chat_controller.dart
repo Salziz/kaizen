@@ -54,20 +54,18 @@ class ChatController extends ChangeNotifier {
     final prefs = SharedPreferencesAsync();
     final customKey = await prefs.getString('groq_api_key');
     const envKey = String.fromEnvironment('GROQ_API_KEY');
-    final apiKey =
-        (customKey != null && customKey.trim().isNotEmpty) ? customKey.trim() : envKey;
+    final apiKey = (customKey != null && customKey.trim().isNotEmpty)
+        ? customKey.trim()
+        : envKey;
 
     if (apiKey.isNotEmpty) {
       final customModel = await prefs.getString('groq_model');
-      const envModel =
-          String.fromEnvironment('GROQ_MODEL', defaultValue: 'llama-3.3-70b-versatile');
-      var model =
-          (customModel != null && customModel.trim().isNotEmpty)
-              ? customModel.trim()
-              : envModel;
-      if (model == 'openai/gpt-oss-120b') {
-        model = 'llama-3.3-70b-versatile';
-      }
+      const envModel = String.fromEnvironment('GROQ_MODEL');
+      final model = resolveGroqModel(
+        (customModel != null && customModel.trim().isNotEmpty)
+            ? customModel
+            : envModel,
+      );
 
       final service = GroqReplyService(apiKey: apiKey, model: model);
       return await service.generateShortlistResult(text);
@@ -217,8 +215,9 @@ class ChatController extends ChangeNotifier {
 
     try {
       final stopwatch = Stopwatch()..start();
-      final replyResult =
-          await _replySender(_projectDescriptionThrough(message));
+      final replyResult = await _replySender(
+        _projectDescriptionThrough(message),
+      );
       stopwatch.stop();
       budgetTimer.cancel();
       lastRoundTripMs = stopwatch.elapsedMilliseconds;

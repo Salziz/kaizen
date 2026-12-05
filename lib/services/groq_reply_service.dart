@@ -70,10 +70,27 @@ class _UnwrappingIOClient extends http.BaseClient {
   }
 }
 
+/// Groq's default model. The Llama 3.x models were retired for free and
+/// developer keys on 16 August 2026; gpt-oss-120b is Groq's replacement.
+const kDefaultGroqModel = 'openai/gpt-oss-120b';
+
+/// Models Kaizen used to offer that Groq no longer serves on free keys.
+const kRetiredGroqModels = {'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'};
+
+/// The model to use, given what the user saved: blank or retired names
+/// fall back to [kDefaultGroqModel].
+String resolveGroqModel(String? saved) {
+  final model = saved?.trim() ?? '';
+  if (model.isEmpty || kRetiredGroqModels.contains(model)) {
+    return kDefaultGroqModel;
+  }
+  return model;
+}
+
 class GroqReplyService {
   GroqReplyService({
     required this.apiKey,
-    this.model = 'llama-3.3-70b-versatile',
+    this.model = kDefaultGroqModel,
     Uri? endpoint,
     http.Client? client,
     Map<String, ToolPriceEstimate>? catalogue,
@@ -86,10 +103,7 @@ class GroqReplyService {
   factory GroqReplyService.fromEnvironment({http.Client? client}) {
     return GroqReplyService(
       apiKey: const String.fromEnvironment('GROQ_API_KEY'),
-      model: const String.fromEnvironment(
-        'GROQ_MODEL',
-        defaultValue: 'llama-3.3-70b-versatile',
-      ),
+      model: resolveGroqModel(const String.fromEnvironment('GROQ_MODEL')),
       client: client,
     );
   }

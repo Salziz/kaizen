@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../services/groq_reply_service.dart';
 
 /// Opens the Groq Live API Settings modal bottom sheet.
 Future<void> showGroqApiKeyModal(
@@ -8,11 +9,9 @@ Future<void> showGroqApiKeyModal(
 }) async {
   final preferences = SharedPreferencesAsync();
   final currentKey = (await preferences.getString('groq_api_key')) ?? '';
-  var savedModel = await preferences.getString('groq_model');
-  if (savedModel == null || savedModel == 'openai/gpt-oss-120b') {
-    savedModel = 'llama-3.3-70b-versatile';
-  }
-  final currentModel = savedModel;
+  final currentModel = resolveGroqModel(
+    await preferences.getString('groq_model'),
+  );
 
   final keyController = TextEditingController(text: currentKey);
   final modelController = TextEditingController(text: currentModel);
@@ -105,7 +104,9 @@ Future<void> showGroqApiKeyModal(
                     filled: true,
                     fillColor: const Color(0xFF1C1D24),
                     contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 14),
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: const BorderSide(color: Color(0xFF27272A)),
@@ -147,12 +148,14 @@ Future<void> showGroqApiKeyModal(
                   controller: modelController,
                   style: const TextStyle(color: Colors.white, fontSize: 14),
                   decoration: InputDecoration(
-                    hintText: 'e.g. llama-3.3-70b-versatile',
+                    hintText: 'e.g. $kDefaultGroqModel',
                     hintStyle: const TextStyle(color: Color(0xFF52525B)),
                     filled: true,
                     fillColor: const Color(0xFF1C1D24),
                     contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 14),
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: const BorderSide(color: Color(0xFF27272A)),
@@ -172,24 +175,34 @@ Future<void> showGroqApiKeyModal(
                   spacing: 8,
                   children: [
                     ActionChip(
-                      label: const Text('llama-3.3-70b-versatile',
-                          style: TextStyle(fontSize: 11, color: Color(0xFF10B981))),
+                      label: const Text(
+                        'openai/gpt-oss-120b',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF10B981),
+                        ),
+                      ),
                       backgroundColor: const Color(0xFF1C1D24),
                       side: const BorderSide(color: Color(0xFF27272A)),
                       onPressed: () {
                         setModalState(() {
-                          modelController.text = 'llama-3.3-70b-versatile';
+                          modelController.text = 'openai/gpt-oss-120b';
                         });
                       },
                     ),
                     ActionChip(
-                      label: const Text('llama-3.1-8b-instant',
-                          style: TextStyle(fontSize: 11, color: Color(0xFFA1A1AA))),
+                      label: const Text(
+                        'openai/gpt-oss-20b',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFFA1A1AA),
+                        ),
+                      ),
                       backgroundColor: const Color(0xFF1C1D24),
                       side: const BorderSide(color: Color(0xFF27272A)),
                       onPressed: () {
                         setModalState(() {
-                          modelController.text = 'llama-3.1-8b-instant';
+                          modelController.text = 'openai/gpt-oss-20b';
                         });
                       },
                     ),
