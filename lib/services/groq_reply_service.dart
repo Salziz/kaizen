@@ -55,8 +55,9 @@ class _UnwrappingIOClient extends http.BaseClient {
     return http.StreamedResponse(
       ioResponse,
       ioResponse.statusCode,
-      contentLength:
-          ioResponse.contentLength == -1 ? null : ioResponse.contentLength,
+      contentLength: ioResponse.contentLength == -1
+          ? null
+          : ioResponse.contentLength,
       headers: headers,
       reasonPhrase: ioResponse.reasonPhrase,
     );
@@ -76,10 +77,11 @@ class GroqReplyService {
     Uri? endpoint,
     http.Client? client,
     Map<String, ToolPriceEstimate>? catalogue,
-  })  : _catalogue = catalogue,
-        _endpoint = endpoint ??
-            Uri.parse('https://api.groq.com/openai/v1/chat/completions'),
-        _client = client ?? _UnwrappingIOClient();
+  }) : _catalogue = catalogue,
+       _endpoint =
+           endpoint ??
+           Uri.parse('https://api.groq.com/openai/v1/chat/completions'),
+       _client = client ?? _UnwrappingIOClient();
 
   factory GroqReplyService.fromEnvironment({http.Client? client}) {
     return GroqReplyService(
@@ -123,10 +125,7 @@ class GroqReplyService {
       body: jsonEncode({
         'model': model,
         'messages': [
-          {
-            'role': 'system',
-            'content': buildSystemPrompt(catalogue),
-          },
+          {'role': 'system', 'content': buildSystemPrompt(catalogue)},
           {'role': 'user', 'content': prompt},
         ],
         'response_format': {'type': 'json_object'},
@@ -181,7 +180,13 @@ class GroqReplyService {
     return generateShortlist(
       projectState,
       priceEstimates: catalogue,
-      aiPicks: parseAiPicks(envelope['tools']),
+      aiPicks:
+          parseAiPicks(
+            envelope['tools'] ??
+                envelope['recommendations'] ??
+                envelope['shortlist'],
+          ) ??
+          (envelope.containsKey('projectType') ? const [] : null),
     );
   }
 }
@@ -198,10 +203,10 @@ String buildSystemPrompt(Map<String, ToolPriceEstimate> catalogue) {
     final entryPrice = e.tokenPriced
         ? 'pay per token'
         : e.transactionFee != null
-            ? e.transactionFee!.label
-            : e.monthlyAmount == 0
-                ? 'free plan available'
-                : 'from ${e.currency} ${e.monthlyAmount.toStringAsFixed(0)}/month';
+        ? e.transactionFee!.label
+        : e.monthlyAmount == 0
+        ? 'free plan available'
+        : 'from ${e.currency} ${e.monthlyAmount.toStringAsFixed(0)}/month';
     tools.writeln('- ${entry.key}$category: $summary ($entryPrice)');
   }
   return 'You help someone choose the tools to build their app.\n\n'
@@ -219,7 +224,8 @@ String buildSystemPrompt(Map<String, ToolPriceEstimate> catalogue) {
       'Record period "monthly" or "total" only when explicitly stated.\n\n'
       'STEP 2. If projectType is not null, choose 3 to 6 tools for this '
       'specific project ONLY from the catalogue below, spelled exactly as '
-      'listed. Pick what the project actually needs (for example auth, '
+      'listed; if the ideal tool is not listed, choose the closest listed '
+      'tool instead of naming an unlisted one. Pick what the project actually needs (for example auth, '
       'payments, AI, email, maps) instead of a generic stack, prefer tools '
       'that fit the stated budget and platforms, and do not pick two tools '
       'that do the same job unless you say they are alternatives. For each '
@@ -233,23 +239,53 @@ String buildSystemPrompt(Map<String, ToolPriceEstimate> catalogue) {
       'CATALOGUE:\n$tools';
 }
 
-/// Reads the model's "tools" array. Returns null when it is missing or
-/// malformed, which makes the shortlist fall back to the rule-based picks.
+/// Reads the model's tool picks, accepting the key names models commonly
+/// use instead of the requested ones. Returns null when there are none, and
+/// an empty list when the AI was asked but answered without usable tools
+/// (so the shortlist says the built-in rules were used, and why).
 List<ToolRecommendation>? parseAiPicks(Object? raw) {
-  if (raw is! List || raw.isEmpty) return null;
+  if (raw is Map) {
+    // e.g. {"tools": {"tools": [...]}} or a single object
+    raw = raw['tools'] ?? raw['items'] ?? [raw];
+  }
+  if (raw is! List) return raw == null ? null : const [];
+  String? text(Map item, List<String> keys) {
+    for (final key in keys) {
+      final value = item[key];
+      if (value is String && value.trim().isNotEmpty) return value;
+    }
+    return null;
+  }
+
   final picks = <ToolRecommendation>[];
   for (final item in raw) {
-    if (item is! Map) return null;
-    final name = item['name'];
-    final why = item['why'];
-    final tradeoff = item['tradeoff'];
-    if (name is! String || why is! String || tradeoff is! String) return null;
-    picks.add(ToolRecommendation(
-      name: name,
-      category: '',
-      rationale: why,
-      tradeoff: tradeoff,
-    ));
+    if (item is String) {
+      // Bare names get a generic reason rather than being dropped.
+      picks.add(
+        ToolRecommendation(
+          name: item,
+          category: '',
+          rationale: 'Suggested by the AI for this project.',
+          tradeoff: 'Check its limits against your expected usage.',
+        ),
+      );
+      continue;
+    }
+    if (item is! Map) continue;
+    final name = text(item, const ['name', 'tool', 'toolName', 'title']);
+    if (name == null) continue;
+    picks.add(
+      ToolRecommendation(
+        name: name,
+        category: text(item, const ['category']) ?? '',
+        rationale:
+            text(item, const ['why', 'rationale', 'reason', 'fit']) ??
+            'Suggested by the AI for this project.',
+        tradeoff:
+            text(item, const ['tradeoff', 'tradeOff', 'downside', 'cons']) ??
+            'Check its limits against your expected usage.',
+      ),
+    );
   }
   return picks;
 }

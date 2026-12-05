@@ -77,16 +77,19 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
 
   /// The user's stated sales, or null until both fields hold valid numbers.
   SalesVolume? get _sales {
-    final count = int.tryParse(_salesController.text.replaceAll(',', '').trim());
-    final average =
-        double.tryParse(_averageSaleController.text.replaceAll(',', '').trim());
+    final count = int.tryParse(
+      _salesController.text.replaceAll(',', '').trim(),
+    );
+    final average = double.tryParse(
+      _averageSaleController.text.replaceAll(',', '').trim(),
+    );
     if (count == null || average == null) return null;
     final sales = SalesVolume(salesPerMonth: count, averageSale: average);
     return sales.isValid ? sales : null;
   }
 
-  bool get _needsSales => _markedTools
-      .any((name) => _catalogue[name]?.transactionFee != null);
+  bool get _needsSales =>
+      _markedTools.any((name) => _catalogue[name]?.transactionFee != null);
 
   bool get _needsAiModel =>
       _markedTools.any((name) => _catalogue[name]?.tokenPriced == true);
@@ -154,6 +157,21 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
             color: Color(0xFF10B981),
           ),
         ),
+        if (widget.shortlist.pickedBy != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            widget.shortlist.pickedBy == 'AI'
+                ? 'Picked by AI for your prompt'
+                : 'Picked by ${widget.shortlist.pickedBy}',
+            key: const Key('picked_by_label'),
+            style: TextStyle(
+              fontSize: 11,
+              color: widget.shortlist.pickedBy == 'AI'
+                  ? const Color(0xFF34D399)
+                  : const Color(0xFFFBBF24),
+            ),
+          ),
+        ],
         const SizedBox(height: 4),
         const Text(
           'Mark tools to include or exclude them from your project estimate:',
@@ -348,15 +366,17 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
       aiModel: _aiModel,
     );
 
-    final isAllRecurring = estimate.contributions.isNotEmpty &&
+    final isAllRecurring =
+        estimate.contributions.isNotEmpty &&
         estimate.contributions.every((c) => c.isRecurring);
-    final isAllOneTime = estimate.contributions.isNotEmpty &&
+    final isAllOneTime =
+        estimate.contributions.isNotEmpty &&
         estimate.contributions.every((c) => !c.isRecurring);
     final totalCadence = isAllRecurring
         ? 'recurring'
         : isAllOneTime
-            ? 'one-time'
-            : 'mixed cadence';
+        ? 'one-time'
+        : 'mixed cadence';
     final totalUnit = isAllRecurring ? ' / month' : '';
     final totalCurrencySymbol = _currencySymbol(estimate.currency ?? 'USD');
 
@@ -391,10 +411,12 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                       label,
                       style: TextStyle(
                         fontSize: 11.5,
-                        fontWeight:
-                            isSelected ? FontWeight.bold : FontWeight.normal,
-                        color:
-                            isSelected ? Colors.black : const Color(0xFFA1A1AA),
+                        fontWeight: isSelected
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                        color: isSelected
+                            ? Colors.black
+                            : const Color(0xFFA1A1AA),
                       ),
                     ),
                   ),
@@ -442,8 +464,9 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
         const SizedBox(height: 6),
         ...estimate.contributions.map((contribution) {
           final costText = _formatContributionCost(contribution);
-          final cadenceText =
-              contribution.isRecurring ? 'recurring' : 'one-time';
+          final cadenceText = contribution.isRecurring
+              ? 'recurring'
+              : 'one-time';
 
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
@@ -686,14 +709,18 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                 child: TextField(
                   key: const Key('average_sale_field'),
                   controller: _averageSaleController,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                   ],
                   style: const TextStyle(color: Colors.white, fontSize: 13),
-                  decoration:
-                      decoration('Average sale', 'e.g. 20', prefix: r'$ '),
+                  decoration: decoration(
+                    'Average sale',
+                    'e.g. 20',
+                    prefix: r'$ ',
+                  ),
                   onChanged: (_) => setState(() {}),
                 ),
               ),
@@ -751,8 +778,10 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('AI model (live prices from OpenRouter):',
-                  style: labelStyle),
+              const Text(
+                'AI model (live prices from OpenRouter):',
+                style: labelStyle,
+              ),
               const SizedBox(height: 8),
               Autocomplete<AiModelPrice>(
                 key: const Key('ai_model_field'),
@@ -761,37 +790,48 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                   final query = value.text.trim().toLowerCase();
                   final matches = query.isEmpty
                       ? models
-                      : models.where((m) =>
-                          m.name.toLowerCase().contains(query) ||
-                          m.id.toLowerCase().contains(query));
+                      : models.where(
+                          (m) =>
+                              m.name.toLowerCase().contains(query) ||
+                              m.id.toLowerCase().contains(query),
+                        );
                   return matches.take(30);
                 },
                 onSelected: (model) => setState(() => _aiModel = model),
                 fieldViewBuilder:
                     (context, controller, focusNode, onFieldSubmitted) {
-                  return TextField(
-                    controller: controller,
-                    focusNode: focusNode,
-                    style: const TextStyle(color: Colors.white, fontSize: 13),
-                    decoration: InputDecoration(
-                      hintText: 'Search ${models.length} models, e.g. llama',
-                      hintStyle: const TextStyle(color: Color(0xFF52525B)),
-                      isDense: true,
-                      prefixIcon: const Icon(Icons.search,
-                          size: 18, color: Color(0xFF71717A)),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide:
-                            const BorderSide(color: Color(0xFF27272A)),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide:
-                            const BorderSide(color: Color(0xFF10B981)),
-                      ),
-                    ),
-                  );
-                },
+                      return TextField(
+                        controller: controller,
+                        focusNode: focusNode,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                        ),
+                        decoration: InputDecoration(
+                          hintText:
+                              'Search ${models.length} models, e.g. llama',
+                          hintStyle: const TextStyle(color: Color(0xFF52525B)),
+                          isDense: true,
+                          prefixIcon: const Icon(
+                            Icons.search,
+                            size: 18,
+                            color: Color(0xFF71717A),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: const BorderSide(
+                              color: Color(0xFF27272A),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: const BorderSide(
+                              color: Color(0xFF10B981),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                 optionsViewBuilder: (context, onSelected, options) {
                   return Align(
                     alignment: Alignment.topLeft,
@@ -800,8 +840,10 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                       elevation: 4,
                       borderRadius: BorderRadius.circular(8),
                       child: ConstrainedBox(
-                        constraints:
-                            const BoxConstraints(maxHeight: 240, maxWidth: 320),
+                        constraints: const BoxConstraints(
+                          maxHeight: 240,
+                          maxWidth: 320,
+                        ),
                         child: ListView(
                           padding: EdgeInsets.zero,
                           shrinkWrap: true,
@@ -809,15 +851,21 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
                             for (final model in options)
                               ListTile(
                                 dense: true,
-                                title: Text(model.name,
-                                    style: const TextStyle(
-                                        color: Colors.white, fontSize: 13)),
+                                title: Text(
+                                  model.name,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                  ),
+                                ),
                                 subtitle: Text(
                                   '\$${_perMillion(model.inputPerMillion)} in · '
                                   '\$${_perMillion(model.outputPerMillion)} out '
                                   'per 1M tokens',
                                   style: const TextStyle(
-                                      color: Color(0xFFA1A1AA), fontSize: 11),
+                                    color: Color(0xFFA1A1AA),
+                                    fontSize: 11,
+                                  ),
                                 ),
                                 onTap: () => onSelected(model),
                               ),
@@ -840,6 +888,7 @@ class _ShortlistEstimateWidgetState extends State<ShortlistEstimateWidget> {
     );
   }
 
-  String _perMillion(double value) =>
-      value >= 1 || value == 0 ? value.toStringAsFixed(2) : value.toStringAsFixed(3);
+  String _perMillion(double value) => value >= 1 || value == 0
+      ? value.toStringAsFixed(2)
+      : value.toStringAsFixed(3);
 }

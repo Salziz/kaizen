@@ -21,12 +21,12 @@ class ToolRecommendation {
   final String budgetAssessment;
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'category': category,
-        'rationale': rationale,
-        'tradeoff': tradeoff,
-        'budgetAssessment': budgetAssessment,
-      };
+    'name': name,
+    'category': category,
+    'rationale': rationale,
+    'tradeoff': tradeoff,
+    'budgetAssessment': budgetAssessment,
+  };
 
   factory ToolRecommendation.fromJson(Map<String, dynamic> json) =>
       ToolRecommendation(
@@ -167,7 +167,8 @@ class ToolPriceEstimate {
         variableRate: json['variableRate'] == null
             ? null
             : VariableRate.fromJson(
-                json['variableRate'] as Map<String, dynamic>),
+                json['variableRate'] as Map<String, dynamic>,
+              ),
         knownLimitation: json['knownLimitation'] as String?,
         isRecurring: json['isRecurring'] as bool? ?? true,
         isPriceUnknown: json['isPriceUnknown'] as bool? ?? false,
@@ -177,28 +178,29 @@ class ToolPriceEstimate {
         transactionFee: json['transactionFee'] == null
             ? null
             : TransactionFee.fromJson(
-                json['transactionFee'] as Map<String, dynamic>),
+                json['transactionFee'] as Map<String, dynamic>,
+              ),
         tokenPriced: json['tokenPriced'] as bool? ?? false,
         category: json['category'] as String? ?? '',
         summary: json['summary'] as String? ?? '',
       );
 
   Map<String, dynamic> toJson() => {
-        'monthlyAmount': monthlyAmount,
-        'currency': currency,
-        'basis': basis,
-        'sourceUrl': sourceUrl,
-        'lastChecked': lastChecked,
-        if (variableRate != null) 'variableRate': variableRate!.toJson(),
-        if (knownLimitation != null) 'knownLimitation': knownLimitation,
-        'isRecurring': isRecurring,
-        if (isPriceUnknown) 'isPriceUnknown': true,
-        if (plans.isNotEmpty) 'plans': plans.map((p) => p.toJson()).toList(),
-        if (transactionFee != null) 'transactionFee': transactionFee!.toJson(),
-        if (tokenPriced) 'tokenPriced': true,
-        if (category.isNotEmpty) 'category': category,
-        if (summary.isNotEmpty) 'summary': summary,
-      };
+    'monthlyAmount': monthlyAmount,
+    'currency': currency,
+    'basis': basis,
+    'sourceUrl': sourceUrl,
+    'lastChecked': lastChecked,
+    if (variableRate != null) 'variableRate': variableRate!.toJson(),
+    if (knownLimitation != null) 'knownLimitation': knownLimitation,
+    'isRecurring': isRecurring,
+    if (isPriceUnknown) 'isPriceUnknown': true,
+    if (plans.isNotEmpty) 'plans': plans.map((p) => p.toJson()).toList(),
+    if (transactionFee != null) 'transactionFee': transactionFee!.toJson(),
+    if (tokenPriced) 'tokenPriced': true,
+    if (category.isNotEmpty) 'category': category,
+    if (summary.isNotEmpty) 'summary': summary,
+  };
 }
 
 class ShortlistResult {
@@ -207,12 +209,18 @@ class ShortlistResult {
     this.recommendations = const [],
     this.budgetAcknowledgment,
     this.budget,
+    this.pickedBy,
   });
 
   final GateResult gate;
   final List<ToolRecommendation> recommendations;
   final String? budgetAcknowledgment;
   final Budget? budget;
+
+  /// Who chose the tools, shown under the shortlist: "AI" when the AI's
+  /// picks passed the checks, otherwise why the built-in rules were used.
+  /// Null for shortlists made before this existed.
+  final String? pickedBy;
 
   bool get canRecommend => gate.canRecommend;
 
@@ -223,12 +231,13 @@ class ShortlistResult {
   /// rendering helper for the plain-text chat path; it is not the only
   /// way to consume this type anymore.
   Map<String, dynamic> toJson() => {
-        'canRecommend': canRecommend,
-        'missing': gate.missing,
-        'recommendations': recommendations.map((r) => r.toJson()).toList(),
-        'budgetAcknowledgment': budgetAcknowledgment,
-        'budget': budget?.toJson(),
-      };
+    'canRecommend': canRecommend,
+    'missing': gate.missing,
+    'recommendations': recommendations.map((r) => r.toJson()).toList(),
+    'budgetAcknowledgment': budgetAcknowledgment,
+    'budget': budget?.toJson(),
+    if (pickedBy != null) 'pickedBy': pickedBy,
+  };
 
   factory ShortlistResult.fromJson(Map<String, dynamic> json) {
     final canRecommend = json['canRecommend'] as bool;
@@ -245,6 +254,7 @@ class ShortlistResult {
       budget: json['budget'] != null
           ? Budget.fromJson(json['budget'] as Map<String, dynamic>)
           : null,
+      pickedBy: json['pickedBy'] as String?,
     );
   }
 
@@ -294,10 +304,12 @@ ShortlistResult generateShortlist(
   final projectType = state.projectType!.trim();
   final budget = state.budget?.isValid == true ? state.budget : null;
   final context = _statedContext(state, budget);
-  final validAiPicks = aiPicks == null
+  final aiCheck = aiPicks == null
       ? null
-      : validateAiPicks(aiPicks, priceEstimates);
-  final candidates = validAiPicks ??
+      : checkAiPicks(aiPicks, priceEstimates);
+  final validAiPicks = aiCheck?.picks;
+  final candidates =
+      validAiPicks ??
       enforceShortlistBounds(
         _recommendationsFor(
           projectType: projectType,
@@ -319,7 +331,7 @@ ShortlistResult generateShortlist(
           tradeoff: validAiPicks != null
               ? recommendation.tradeoff
               : '${recommendation.tradeoff} For this project, weigh that '
-                  'against $context.',
+                    'against $context.',
           budgetAssessment: _budgetAssessment(
             budget: budget,
             estimate: priceEstimates[recommendation.name],
@@ -333,6 +345,11 @@ ShortlistResult generateShortlist(
     recommendations: recommendations,
     budgetAcknowledgment: _budgetAcknowledgment(budget),
     budget: budget,
+    pickedBy: aiCheck == null
+        ? null
+        : validAiPicks != null
+        ? 'AI'
+        : 'Built-in rules (${aiCheck.problem})',
   );
   final violations = validateShortlist(result);
   if (violations.isNotEmpty) {
@@ -459,7 +476,8 @@ String _budgetAssessment({
       '(${estimate.basis}).';
   final sameCurrency =
       estimate.currency.toUpperCase() == budget.currency.toUpperCase();
-  final hasVariableRate = estimate.variableRate != null ||
+  final hasVariableRate =
+      estimate.variableRate != null ||
       estimate.transactionFee != null ||
       estimate.tokenPriced;
   final variableSuffix = hasVariableRate
@@ -473,7 +491,8 @@ String _budgetAssessment({
   // were misclassified as exceeding $0.
   final chargesFromFirstUse =
       estimate.tokenPriced || estimate.transactionFee != null;
-  final hasZeroCapExcess = estimate.monthlyAmount > 0 ||
+  final hasZeroCapExcess =
+      estimate.monthlyAmount > 0 ||
       chargesFromFirstUse ||
       (estimate.variableRate != null &&
           estimate.variableRate!.freeAllowanceRequests == 0 &&
@@ -481,7 +500,8 @@ String _budgetAssessment({
   final zeroCapHasKnownExcess = budget.amount == 0 && hasZeroCapExcess;
 
   if (zeroCapHasKnownExcess) {
-    final reason = chargesFromFirstUse ||
+    final reason =
+        chargesFromFirstUse ||
             (estimate.variableRate != null &&
                 estimate.variableRate!.freeAllowanceRequests == 0)
         ? 'variable charges are positive for any charged transaction'
@@ -666,18 +686,17 @@ List<ToolRecommendation> _recommendationsFor({
 ToolRecommendation _openRouterRecommendation(
   String projectType,
   String context,
-) =>
-    ToolRecommendation(
-      name: 'OpenRouter',
-      category: 'AI model API',
-      rationale:
-          'One API and key reach hundreds of language models, so a '
-          '$projectType can compare models on price and quality and switch '
-          'without rewriting code, with $context in mind.',
-      tradeoff:
-          'You pay per token, so cost grows with usage and prompt length; '
-          'a direct provider account can be cheaper for one fixed model.',
-    );
+) => ToolRecommendation(
+  name: 'OpenRouter',
+  category: 'AI model API',
+  rationale:
+      'One API and key reach hundreds of language models, so a '
+      '$projectType can compare models on price and quality and switch '
+      'without rewriting code, with $context in mind.',
+  tradeoff:
+      'You pay per token, so cost grows with usage and prompt length; '
+      'a direct provider account can be cheaper for one fixed model.',
+);
 
 List<ToolRecommendation> _baseRecommendationsFor({
   required String projectType,
@@ -831,8 +850,14 @@ List<ToolRecommendation> _baseRecommendationsFor({
   );
 
   // 2. Payments (if payment/billing/checkout/stripe requested)
-  if (_containsAny(
-      combinedText, const ['pay', 'stripe', 'checkout', 'bill', 'subscrip', 'monetiz'])) {
+  if (_containsAny(combinedText, const [
+    'pay',
+    'stripe',
+    'checkout',
+    'bill',
+    'subscrip',
+    'monetiz',
+  ])) {
     addCandidate(
       ToolRecommendation(
         name: 'Stripe',
@@ -853,8 +878,15 @@ List<ToolRecommendation> _baseRecommendationsFor({
   }
 
   // 3. Background workflows / Jobs (if workflow/job/queue/agent/background requested)
-  if (_containsAny(combinedText,
-      const ['workflow', 'job', 'queue', 'task', 'background', 'agent', 'schedule'])) {
+  if (_containsAny(combinedText, const [
+    'workflow',
+    'job',
+    'queue',
+    'task',
+    'background',
+    'agent',
+    'schedule',
+  ])) {
     addCandidate(
       ToolRecommendation(
         name: 'Trigger.dev',
@@ -870,8 +902,15 @@ List<ToolRecommendation> _baseRecommendationsFor({
   }
 
   // 4. Error monitoring (if monitoring/error/crash/observability requested)
-  if (_containsAny(combinedText,
-      const ['monitor', 'error', 'crash', 'log', 'sentry', 'observab', 'tracing'])) {
+  if (_containsAny(combinedText, const [
+    'monitor',
+    'error',
+    'crash',
+    'log',
+    'sentry',
+    'observab',
+    'tracing',
+  ])) {
     addCandidate(
       ToolRecommendation(
         name: 'Sentry',
@@ -887,8 +926,15 @@ List<ToolRecommendation> _baseRecommendationsFor({
   }
 
   // 5. Mobile & Realtime (if mobile/android/ios/flutter/sync requested)
-  if (_containsAny(combinedText,
-      const ['mobile', 'android', 'ios', 'flutter', 'sync', 'realtime', 'push'])) {
+  if (_containsAny(combinedText, const [
+    'mobile',
+    'android',
+    'ios',
+    'flutter',
+    'sync',
+    'realtime',
+    'push',
+  ])) {
     addCandidate(
       ToolRecommendation(
         name: 'Firebase',
@@ -904,8 +950,15 @@ List<ToolRecommendation> _baseRecommendationsFor({
   }
 
   // 6. Web deployment
-  if (_containsAny(combinedText,
-          const ['web', 'frontend', 'dashboard', 'saas', 'browser', 'portal', 'api']) ||
+  if (_containsAny(combinedText, const [
+        'web',
+        'frontend',
+        'dashboard',
+        'saas',
+        'browser',
+        'portal',
+        'api',
+      ]) ||
       result.length < 3) {
     addCandidate(
       ToolRecommendation(
@@ -992,41 +1045,89 @@ String _formatAmount(double amount) =>
 /// True when the project description calls for a language model. Matches
 /// whole words for short terms, so "email" or "maintain" don't count as "ai".
 bool _mentionsAiModel(String text) {
-  const phrases = ['llm', 'gpt', 'chatbot', 'language model', 'genai',
-      'generative', 'openai', 'groq', 'claude', 'gemini'];
+  const phrases = [
+    'llm',
+    'gpt',
+    'chatbot',
+    'language model',
+    'genai',
+    'generative',
+    'openai',
+    'groq',
+    'claude',
+    'gemini',
+  ];
   if (_containsAny(text, phrases)) return true;
   return RegExp(r'\b(ai|agent|agents|assistant|copilot)\b').hasMatch(text);
 }
 
-/// Accepts an AI's tool picks only if every name is in the catalogue (the
-/// catalogue's spelling is used), names are unique, each has a reason and a
-/// tradeoff, and there are 3 to 6 of them. Returns null to reject.
-List<ToolRecommendation>? validateAiPicks(
+/// Result of checking an AI's picks: [picks] when accepted, else [problem]
+/// says why in plain words.
+class AiPickCheck {
+  const AiPickCheck.accepted(List<ToolRecommendation> this.picks)
+    : problem = null;
+  const AiPickCheck.rejected(String this.problem) : picks = null;
+
+  final List<ToolRecommendation>? picks;
+  final String? problem;
+}
+
+/// Lower-case letters and digits only, with any "(...)" removed, so
+/// "Supabase (Postgres)", "supabase" and "Trigger.dev" match "Trigger dev".
+String _toolKey(String name) => name
+    .toLowerCase()
+    .replaceAll(RegExp(r'\(.*?\)'), '')
+    .replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+/// Keeps the AI's picks that are in the catalogue (using the catalogue's
+/// spelling), skipping unknown names and duplicates. Accepts the answer when
+/// at least 3 usable picks remain, keeping the first 6.
+AiPickCheck checkAiPicks(
   List<ToolRecommendation> picks,
   Map<String, ToolPriceEstimate> catalogue,
 ) {
-  final byLowerName = {
-    for (final name in catalogue.keys) name.toLowerCase(): name,
-  };
+  final byKey = {for (final name in catalogue.keys) _toolKey(name): name};
   final seen = <String>{};
   final accepted = <ToolRecommendation>[];
+  final unknown = <String>[];
   for (final pick in picks) {
-    final name = byLowerName[pick.name.trim().toLowerCase()];
-    if (name == null) return null; // invented or misspelled tool
-    if (!seen.add(name)) continue; // duplicate: keep the first
+    final name = byKey[_toolKey(pick.name)];
+    if (name == null) {
+      unknown.add(pick.name.trim());
+      continue;
+    }
+    if (!seen.add(name)) continue;
     if (pick.rationale.trim().isEmpty || pick.tradeoff.trim().isEmpty) {
-      return null;
+      continue;
     }
     final catalogueCategory = catalogue[name]!.category;
-    accepted.add(ToolRecommendation(
-      name: name,
-      category: catalogueCategory.isNotEmpty
-          ? catalogueCategory
-          : (pick.category.trim().isNotEmpty ? pick.category.trim() : 'Tool'),
-      rationale: pick.rationale.trim(),
-      tradeoff: pick.tradeoff.trim(),
-    ));
+    accepted.add(
+      ToolRecommendation(
+        name: name,
+        category: catalogueCategory.isNotEmpty
+            ? catalogueCategory
+            : (pick.category.trim().isNotEmpty ? pick.category.trim() : 'Tool'),
+        rationale: pick.rationale.trim(),
+        tradeoff: pick.tradeoff.trim(),
+      ),
+    );
   }
-  if (accepted.length < 3 || accepted.length > 6) return null;
-  return accepted;
+  if (accepted.length >= 3) {
+    return AiPickCheck.accepted(accepted.take(6).toList(growable: false));
+  }
+  if (picks.isEmpty) {
+    return const AiPickCheck.rejected('the AI returned no tools');
+  }
+  final detail = unknown.isEmpty
+      ? ''
+      : '; not in the catalogue: ${unknown.take(3).join(', ')}';
+  return AiPickCheck.rejected(
+    'the AI gave only ${accepted.length} usable tools$detail',
+  );
 }
+
+/// [checkAiPicks] as a plain list, or null when rejected.
+List<ToolRecommendation>? validateAiPicks(
+  List<ToolRecommendation> picks,
+  Map<String, ToolPriceEstimate> catalogue,
+) => checkAiPicks(picks, catalogue).picks;
