@@ -1,4 +1,9 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../services/stack_diagram.dart';
 import '../theme/kaizen_theme.dart';
@@ -6,12 +11,26 @@ import '../widgets/k_widgets.dart';
 
 /// Draws the chosen stack: the app at the top, a trunk line, and each
 /// layer's tools branching off it with their monthly cost.
-class StackDiagramScreen extends StatelessWidget {
+/// Shares a PNG of the diagram. Injected so tests don't need a share sheet.
+typedef ShareDiagramImage = Future<void> Function(Uint8List png, String name);
+
+Future<void> _shareImageWithSheet(Uint8List png, String name) async {
+  await SharePlus.instance.share(
+    ShareParams(
+      files: [XFile.fromData(png, mimeType: 'image/png', name: name)],
+      fileNameOverrides: [name],
+      subject: 'My stack from Kaizen',
+    ),
+  );
+}
+
+class StackDiagramScreen extends StatefulWidget {
   const StackDiagramScreen({
     super.key,
     required this.diagram,
     required this.usageLabel,
     this.onShareMermaid,
+    this.onShareImage,
     this.onTrack,
   });
 
@@ -19,33 +38,114 @@ class StackDiagramScreen extends StatelessWidget {
 
   /// e.g. "assumes around 10,000 requests a month".
   final String usageLabel;
+
+  /// Shares the diagram as Mermaid text (for GitHub, Notion and the like).
   final Future<void> Function(String mermaid)? onShareMermaid;
+
+  /// Defaults to the platform share sheet.
+  final ShareDiagramImage? onShareImage;
   final Future<void> Function()? onTrack;
 
   @override
+  State<StackDiagramScreen> createState() => _StackDiagramScreenState();
+}
+
+class _StackDiagramScreenState extends State<StackDiagramScreen> {
+  final _boundary = GlobalKey();
+  var _exporting = false;
+
+  StackDiagram get diagram => widget.diagram;
+
+  Future<void> _exportImage() async {
+    setState(() => _exporting = true);
+    try {
+      final render =
+          _boundary.currentContext!.findRenderObject()!
+              as RenderRepaintBoundary;
+      final image = await render.toImage(pixelRatio: 3);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      if (bytes == null) throw StateError('Could not draw the image.');
+      final slug = diagram.appLabel
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+          .replaceAll(RegExp(r'^-|-$'), '');
+      await (widget.onShareImage ?? _shareImageWithSheet)(
+        bytes.buffer.asUint8List(),
+        '${slug.isEmpty ? 'stack' : slug}-stack.png',
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text('Could not export the image: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final onShareMermaid = widget.onShareMermaid;
+    final onTrack = widget.onTrack;
     return Scaffold(
       appBar: AppBar(
         title: Text(diagram.appLabel, style: kDisplay.copyWith(fontSize: 18)),
-      ),
-      body: ListView(
-        key: const Key('stack_diagram'),
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        children: [
-          Text('Your stack', style: kDisplay.copyWith(fontSize: 28)),
-          const SizedBox(height: 4),
-          Text(
-            'Costs ${usageLabel.replaceFirst('assumes', 'assume')}.',
-            style: const TextStyle(color: KColors.muted, fontSize: 13),
-          ),
-          const SizedBox(height: 20),
-          _AppNode(label: diagram.appLabel),
-          for (var g = 0; g < diagram.groups.length; g++)
-            _LayerBranch(
-              group: diagram.groups[g],
-              isLast: g == diagram.groups.length - 1,
+        actions: [
+          if (onShareMermaid != null)
+            TextButton(
+              key: const Key('export_mermaid_button'),
+              onPressed: () => onShareMermaid(diagram.toMermaid()),
+              child: const Text('Copy as text'),
             ),
         ],
+      ),
+      body: SingleChildScrollView(
+        key: const Key('stack_diagram'),
+        child: RepaintBoundary(
+          key: _boundary,
+          child: Container(
+            color: KColors.background,
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Your stack', style: kDisplay.copyWith(fontSize: 28)),
+                const SizedBox(height: 4),
+                Text(
+                  'Costs ${widget.usageLabel.replaceFirst('assumes', 'assume')}.',
+                  style: const TextStyle(color: KColors.muted, fontSize: 13),
+                ),
+                const SizedBox(height: 20),
+                _AppNode(label: diagram.appLabel),
+                for (var g = 0; g < diagram.groups.length; g++)
+                  _LayerBranch(
+                    group: diagram.groups[g],
+                    isLast: g == diagram.groups.length - 1,
+                  ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    const Text(
+                      'Total ',
+                      style: TextStyle(color: KColors.muted, fontSize: 14),
+                    ),
+                    Text(
+                      diagram.totalLabel,
+                      style: kDisplay.copyWith(fontSize: 18),
+                    ),
+                    const Spacer(),
+                    const Text(
+                      'Made with Kaizen',
+                      style: TextStyle(color: KColors.faint, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
       bottomNavigationBar: SafeArea(
         child: Container(
@@ -75,18 +175,17 @@ class StackDiagramScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              if (onShareMermaid != null)
-                OutlinedButton(
-                  key: const Key('export_mermaid_button'),
-                  onPressed: () => onShareMermaid!(diagram.toMermaid()),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: KColors.text,
-                    side: const BorderSide(color: KColors.border),
-                    shape: const StadiumBorder(),
-                    minimumSize: const Size(0, 44),
-                  ),
-                  child: const Text('Export'),
+              OutlinedButton(
+                key: const Key('export_image_button'),
+                onPressed: _exporting ? null : _exportImage,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: KColors.text,
+                  side: const BorderSide(color: KColors.border),
+                  shape: const StadiumBorder(),
+                  minimumSize: const Size(0, 44),
                 ),
+                child: const Text('Export'),
+              ),
               if (onTrack != null) ...[
                 const SizedBox(width: 8),
                 FilledButton(

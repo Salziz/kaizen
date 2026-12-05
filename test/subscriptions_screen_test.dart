@@ -1,6 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kaizen/models/usage_level.dart';
+import 'package:kaizen/screens/stack_diagram_screen.dart';
 import 'package:kaizen/screens/subscriptions_screen.dart';
+import 'package:kaizen/services/stack_diagram.dart';
 import 'package:kaizen/services/recommendation_gate.dart';
 import 'package:kaizen/services/shortlist_generator.dart';
 import 'package:kaizen/services/subscription_tracker.dart';
@@ -91,6 +96,38 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('diagram_total'))).data,
       r'$39/mo',
     );
+  });
+
+  testWidgets('Export shares the diagram as a PNG image', (tester) async {
+    final diagram = buildStackDiagram(
+      appLabel: 'Nova Store',
+      shortlist: _shortlist,
+      chosenToolNames: const ['Shopify', 'Supabase'],
+      usageLevel: UsageLevel.growth,
+      catalogue: kToolPriceCatalogue,
+    );
+    Uint8List? shared;
+    String? name;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StackDiagramScreen(
+          diagram: diagram,
+          usageLabel: diagram.estimate.usageAssumptionLabel,
+          onShareImage: (png, fileName) async {
+            shared = png;
+            name = fileName;
+          },
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('export_image_button')));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
+    await tester.pump();
+    expect(name, 'nova-store-stack.png');
+    expect(shared, isNotNull);
+    expect(shared!.sublist(1, 4), 'PNG'.codeUnits);
   });
 
   testWidgets('Subscriptions shows spend, a limit warning and renewals', (
